@@ -54,10 +54,10 @@ function removeSessionTitleOverride(sessionId) {
  */
 function loadThreadMetadataMap() {
   const map = new Map();
-  if (!fs.existsSync(config.STATE_DB)) return map;
+  if (!config.STATE_DB || !fs.existsSync(config.STATE_DB)) return map;
 
   const sql = "select id, coalesce(title, ''), coalesce(cwd, ''), coalesce(updated_at_ms, updated_at * 1000, 0) from threads;";
-  const proc = spawnSync("sqlite3", ["-separator", "\t", config.STATE_DB, sql], { encoding: "utf8" });
+  const proc = spawnSync("sqlite3", ["-readonly", "-separator", "\t", config.STATE_DB, sql], { encoding: "utf8" });
   if (proc.status !== 0 || !proc.stdout) {
     if (proc.error?.code === "ENOENT") {
       console.warn("[sqlite3] Command not found — Codex session titles will be empty. Install sqlite3 to fix.");
@@ -109,10 +109,24 @@ function loadClaudeCodeSessionMeta() {
 /**
  * Load Codex session index metadata from session_index.jsonl.
  */
+function readCodexSessionIndex() {
+  const file = config.CODEX_SESSION_INDEX;
+  if (!config.SAFE_MODE) return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+
+  let fd;
+  try {
+    fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
+    return fs.fstatSync(fd).isFile() ? fs.readFileSync(fd, "utf8") : "";
+  } catch {
+    return "";
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+  }
+}
+
 function loadCodexSessionIndexMeta(mergeSessionMetaRecordsCore) {
   const map = new Map();
-  if (!fs.existsSync(config.CODEX_SESSION_INDEX)) return map;
-  const lines = fs.readFileSync(config.CODEX_SESSION_INDEX, "utf8").split("\n").filter((l) => l.trim());
+  const lines = readCodexSessionIndex().split("\n").filter((l) => l.trim());
   for (const line of lines) {
     try {
       const obj = JSON.parse(line);

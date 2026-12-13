@@ -59,7 +59,7 @@ function escapeSqliteString(value) {
  * Update Codex thread title in the state SQLite database.
  */
 function updateCodexThreadTitle(sessionId, newName) {
-  if (!fs.existsSync(config.STATE_DB)) return false;
+  if (!config.STATE_DB || !fs.existsSync(config.STATE_DB)) return false;
   const nowMs = Date.now();
   const nowSec = Math.floor(nowMs / 1000);
   const sql = [

@@ -79,7 +79,7 @@ function createRun(event, session) {
     id: `${event?.sessionId || "unknown"}:${event?.eventId || event?.id || event?.time || "event"}`,
     sessionId: event?.sessionId || "unknown",
     sourceType: event?.sourceType || session?.sourceType || "unknown",
-    title: session?.displayTitle || session?.title || session?.sessionTitle || session?.fallbackTitle || "未命名会话",
+    title: session?.titleSource === "empty" ? "Nepojmenovaná relace" : session?.displayTitle || session?.title || session?.sessionTitle || session?.fallbackTitle || "Nepojmenovaná relace",
     cwd: event?.cwd || session?.cwd || "",
     startedAt: event?.time || "",
     endedAt: event?.time || "",
@@ -310,5 +310,5 @@ export function activityRunSummary(run) {
   if (run.userPreview) return run.userPreview;
   if (run.assistantPreview) return run.assistantPreview;
   const meaningful = run.events.find((event) => !["Raw", "Token_Usage"].includes(event.callType));
-  return meaningful ? readableEventSummary(meaningful, 160) : "仅包含用量或原始事件";
+  return meaningful ? readableEventSummary(meaningful, 160) : "Obsahuje pouze využití nebo surové události";
 }

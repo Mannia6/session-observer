@@ -1,6 +1,19 @@
 const crypto = require("crypto");
 const { StringDecoder } = require("string_decoder");
 
+const BROWSER_CONTENT_SECURITY_POLICY = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "base-uri 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  "worker-src 'none'",
+].join("; ");
+
 function isAppShellNavigation(req) {
   if (req.method !== "GET" || req.headers["sec-fetch-mode"] !== "navigate" || req.headers["sec-fetch-dest"] !== "document") return false;
   try {
@@ -26,8 +39,11 @@ function policyError(req, options = {}) {
     if (!crypto.timingSafeEqual(a, b)) return [401, "Authentication required"];
   }
   if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && req.headers["x-observer-request"] !== "1") return [403, "Missing request protection header"];
-  if (req.method !== "GET" && /\/api\/sessions\/(rename|batch-delete)|\/api\/sessions\/[^/]+$/.test(req.url)
-    && !options.allowSourceMutations) return [403, "Source transcripts are read-only; enable OBSERVER_ALLOW_SOURCE_MUTATIONS explicitly"];
+  let pathname;
+  try { pathname = new URL(req.url, "http://localhost").pathname; } catch { return [400, "Invalid URL"]; }
+  const changesSource = (req.method === "POST" && ["/api/sessions/rename", "/api/sessions/batch-delete"].includes(pathname))
+    || (req.method === "DELETE" && pathname.startsWith("/api/sessions/"));
+  if (changesSource && !options.allowSourceMutations) return [403, "Source transcripts are read-only; enable OBSERVER_ALLOW_SOURCE_MUTATIONS explicitly"];
   if (Number(req.headers["content-length"]) > 64 * 1024) return [413, "Request body exceeds 64 KiB"];
   return null;
 }
@@ -58,4 +74,4 @@ function readBody(req, res, respond, callback) {
   req.on("error", () => { rejected = true; });
 }
 
-module.exports = { policyError, readBody };
+module.exports = { BROWSER_CONTENT_SECURITY_POLICY, policyError, readBody };

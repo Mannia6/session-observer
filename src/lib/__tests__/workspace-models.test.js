@@ -252,8 +252,8 @@ describe("buildSessionSections", () => {
     const sessions = { "/fixture": [{ sessionId: "qwen-session", cwd: "/fixture", sourceType: "qwen", sessionTitle: "Qwen session" }] };
     const [section] = buildSessionSections(sessions, { groupBy: "platform", platform: "qwen" });
     expect(section).toMatchObject({ key: "qwen", label: "Qwen Code", total: 1 });
-    expect(buildStreamScope({ sessions, selectedSessionId: "qwen-session" }).subtitle).toBe("Qwen Code · 全部事件 · 观测事件");
-    expect(buildStreamScope({ sessions, platform: "qwen" }).subtitle).toBe("Qwen Code · 全部事件 · 观测事件");
+    expect(buildStreamScope({ sessions, selectedSessionId: "qwen-session" }).subtitle).toBe("Qwen Code · Všechny události · Sledované události");
+    expect(buildStreamScope({ sessions, platform: "qwen" }).subtitle).toBe("Qwen Code · Všechny události · Sledované události");
   });
 
   test("can hide unnamed sessions", () => {
@@ -778,7 +778,7 @@ describe("buildStreamScope", () => {
       mode: "observe",
     })).toEqual({
       title: "Incident triage",
-      subtitle: "Codex · 告警视图 · 观测事件",
+      subtitle: "Codex · Upozornění · Sledované události",
       tags: ["incident", "/Users/me/code/session-observer"],
     });
   });

@@ -94,7 +94,7 @@ function createLiveSpeedEngine({ clock = Date.now, maxAgents = 128, maxResponses
     }
     const agent = agents.get(key);
     agent.file = context.file;
-    agent.project = bounded(context.project || path.basename(context.cwd || obj.cwd || p.cwd || "")) || agent.project || "本地工作区";
+    agent.project = bounded(context.project || path.basename(context.cwd || obj.cwd || p.cwd || "")) || agent.project || "Místní pracovní prostor";
     agent.title = context.title || context.sessionTitle || agent.title || sessionId;
     agent.parentSessionId = child ? child[1] : context.parentSessionId || "";
     const model = bounded(p.model || obj.model || obj.message?.model || signal?.model || (source === "dsh" ? context.model : ""));
@@ -282,7 +282,7 @@ function createLiveSpeedEngine({ clock = Date.now, maxAgents = 128, maxResponses
         }
       }
       return { id: agent.id, sessionId: agent.sessionId, sourceType: agent.sourceType, title: agent.title, project: agent.project,
-        model: agent.model || "未知模型", modes: agent.modes, parentSessionId: agent.parentSessionId, phase: agent.phase, lastLineMs: agent.lastLineMs,
+        model: agent.model || "Neznámý model", modes: agent.modes, parentSessionId: agent.parentSessionId, phase: agent.phase, lastLineMs: agent.lastLineMs,
         measured, estimated, rates: { total: rates.total, reasoning: rates.reasoning }, unknown,
         recentRate: agent.referenceRates?.output ?? null, performance,
         toolSignal: toolSignal(scoreActions.get(agent.id) || [], now, agent.toolAvailableSince) };

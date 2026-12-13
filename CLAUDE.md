@@ -67,6 +67,9 @@ Use `./manage.sh run` for foreground debugging. Use `npm run dev` for Vite-only 
 | `POST` | `/api/sessions/rename` | Rename a session (`{ sessionId, newName }`) |
 | `DELETE` | `/api/sessions/:id` | Delete a single session |
 | `POST` | `/api/sessions/batch-delete` | Batch delete sessions (`{ sessionIds }`) |
+| `GET` | `/api/efficiency` | Agent efficiency report (`range`, filters); see `docs/efektivita-agentu.md` |
+| `GET` | `/api/efficiency/live` | Latest CPU/RAM sample of agent processes |
+| `PUT` | `/api/efficiency/settings` | Set the sampling interval (`{ intervalSeconds }`) |
 
 All other paths are served as static files from `dist/` (build) or `src/` (dev fallback). SPA routing falls through to `index.html`.
 

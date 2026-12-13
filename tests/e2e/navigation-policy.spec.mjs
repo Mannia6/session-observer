@@ -18,7 +18,7 @@ test("an external link opens the local app while cross-site API navigation stays
     expect(headers["sec-fetch-mode"]).toBe("navigate");
     expect(headers["sec-fetch-dest"]).toBe("document");
     await expect(page.getByTestId("live-speed-panel")).toBeVisible();
-    await expect(page.getByTestId("live-speed-panel").getByRole("status")).toHaveText("实时连接");
+    await expect(page.getByTestId("live-speed-panel").getByRole("status")).toHaveText("Připojeno");
     await page.goto(origin);
     const denied = page.waitForResponse((response) => response.url() === `${target}/api/live-speed/snapshot`);
     await page.getByRole("link", { name: "读取会话数据" }).click();

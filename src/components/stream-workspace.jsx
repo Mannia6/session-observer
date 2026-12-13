@@ -85,14 +85,14 @@ function HighlightedText({ text, query }) {
 function formatTimeWithSeconds(value) {
   const date = new Date(value || "");
   if (!Number.isFinite(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat("cs-CZ", {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
     hour12: false,
-  }).format(date).replace("/", "-");
+  }).format(date);
 }
 
 function formatDuration(value) {
@@ -121,17 +121,17 @@ function EventRow({ event, onOpenEvent, onOpenSessionDetail, searchQuery }) {
         <div className="event-row__body">
           <div className="event-row__kicker">
             <span className={`event-row__platform is-${event.sourceType}`} title={platformLabel(event.sourceType)}>{platformMark(event.sourceType)}</span>
-            {dialogueRole ? <span className="event-row__speaker">{dialogueRole === "user" ? "用户" : "Agent"}</span> : null}
+            {dialogueRole ? <span className="event-row__speaker">{dialogueRole === "user" ? "Uživatel" : "Agent"}</span> : null}
             {!dialogueRole ? <span className="event-row__type">{callTypeLabel(event.callType)}</span> : null}
-            <span className="event-row__model">{event.model || "unknown"}</span>
+            <span className="event-row__model">{event.model || "Neznámý model"}</span>
           </div>
           <Text className="event-row__summary">
             <HighlightedText text={summary} query={dialogueRole ? searchQuery : ""} />
           </Text>
           <div className="event-row__meta-line">
-            {event.isSubagent ? <span title={event.parentTitle}>子 Agent · {clipText(event.parentTitle || shortSessionId(event.parentSessionId) || "父会话暂不可用", 32)}</span> : null}
+            {event.isSubagent ? <span title={event.parentTitle}>Podřízený agent · {clipText(event.parentTitle || shortSessionId(event.parentSessionId) || "Nadřazená relace není dostupná", 32)}</span> : null}
             <span>{shortSessionId(event.sessionId)}</span>
-            <span>{event.extra || "事件详情"}</span>
+            <span>{event.extra || "Detail události"}</span>
             <span>{clipText(event.cwd || "", 48)}</span>
           </div>
         </div>
@@ -143,10 +143,10 @@ function EventRow({ event, onOpenEvent, onOpenSessionDetail, searchQuery }) {
       <button
         type="button"
         className="event-row__session-action"
-        aria-label={`查看会话详情 ${shortSessionId(event.sessionId)}`}
+        aria-label={`Zobrazit detail relace ${shortSessionId(event.sessionId)}`}
         onClick={() => onOpenSessionDetail?.(event, { order: "desc" })}
       >
-        会话详情
+        Detail relace
       </button>
     </div>
   );
@@ -254,8 +254,8 @@ function ActivityRunRow({ run, onOpenEvent, onOpenSessionDetail, searchQuery }) 
           <span className={`activity-run__source is-${run.sourceType}`} title={platformLabel(run.sourceType)}>{platformMark(run.sourceType)}</span>
           <span className="activity-run__copy">
             <span className="activity-run__kicker">
-              <strong>{run.userPreview ? "用户回合" : run.hasTools ? "工具运行" : "会话活动"}</strong>
-              <span>{run.models.at(-1) || "unknown"}</span>
+              <strong>{run.userPreview ? "Kolo uživatele" : run.hasTools ? "Průběh nástrojů" : "Aktivita relace"}</strong>
+              <span>{run.models.at(-1) || "Neznámý model"}</span>
               <span>{shortSessionId(run.sessionId)}</span>
             </span>
             <span className="activity-run__prompt">
@@ -275,23 +275,23 @@ function ActivityRunRow({ run, onOpenEvent, onOpenSessionDetail, searchQuery }) 
         <button
           type="button"
           className="activity-run__session"
-          aria-label={`查看会话详情 ${run.title}`}
+          aria-label={`Zobrazit detail relace ${run.title}`}
           onClick={() => onOpenSessionDetail?.(sessionTarget, { order: "desc" })}
         >
           <IconArrowRight size={15} aria-hidden="true" />
         </button>
       </div>
-      <div className="activity-run__facts" aria-label="活动摘要">
-        <span>{formatNumber(run.eventCount)} 事件</span>
-        {run.toolCalls ? <span>{formatNumber(run.toolCalls)} 工具</span> : null}
-        {run.toolErrors ? <span className="is-error">{formatNumber(run.toolErrors)} 错误</span> : null}
+      <div className="activity-run__facts" aria-label="Souhrn aktivity">
+        <span>{formatNumber(run.eventCount)} událostí</span>
+        {run.toolCalls ? <span>{formatNumber(run.toolCalls)} volání nástrojů</span> : null}
+        {run.toolErrors ? <span className="is-error">{formatNumber(run.toolErrors)} chyb</span> : null}
         {run.tokenTotal ? <span>{formatCompactNumber(run.tokenTotal)} Tok</span> : null}
         {run.durationMs ? <span>{formatDuration(run.durationMs)}</span> : null}
-        <span title={run.cwd}>{clipText(run.cwd, 56) || "工作目录未知"}</span>
+        <span title={run.cwd}>{clipText(run.cwd, 56) || "Pracovní adresář není znám"}</span>
       </div>
       {expanded ? (
         <div className="activity-run__events">
-          {hiddenEvents ? <Text>已折叠 {formatNumber(hiddenEvents)} 条 Token、原始或更早事件</Text> : null}
+          {hiddenEvents ? <Text>Sbaleno {formatNumber(hiddenEvents)} tokenových, surových nebo starších událostí</Text> : null}
           {eventRows.map((event, index) => (
             <button
               key={virtualEventKey(event, index)}
@@ -348,11 +348,11 @@ function ActivityRunList({ runs, onOpenEvent, onOpenSessionDetail, searchQuery }
           leftSection={following ? <IconPlayerPlay size={13} /> : <IconPlayerPause size={13} />}
           onClick={() => (following ? setFollowing(false) : resumeFollowing())}
         >
-          {following ? "跟随最新" : "已暂停"}
+          {following ? "Sledovat nejnovější" : "Pozastaveno"}
         </Button>
         {pendingCount ? (
           <Button size="compact-xs" variant="light" color="teal" onClick={resumeFollowing}>
-            {formatNumber(pendingCount)} 条新活动
+            {formatNumber(pendingCount)} nových aktivit
           </Button>
         ) : null}
       </div>
@@ -377,11 +377,11 @@ function ActivityRunList({ runs, onOpenEvent, onOpenSessionDetail, searchQuery }
           ))}
           {!runs.length ? <div className="product-empty-state">
             <AnimatedSymbol name="list" size={36} play />
-            <Text>当前范围没有可展示的语义活动。</Text>
+            <Text>V aktuálním rozsahu nejsou aktivity k zobrazení.</Text>
           </div> : null}
           {renderLimit < runs.length ? (
             <Button variant="subtle" color="gray" onClick={() => setRenderLimit((current) => current + RUN_RENDER_BATCH)}>
-              显示更早活动
+              Zobrazit starší aktivitu
             </Button>
           ) : null}
         </div>
@@ -392,7 +392,7 @@ function ActivityRunList({ runs, onOpenEvent, onOpenSessionDetail, searchQuery }
 
 function formatInsightList(rows, valueSelector, labelSelector = (row) => row.key) {
   const visibleRows = (rows || []).slice(0, 3);
-  if (!visibleRows.length) return "暂无数据";
+  if (!visibleRows.length) return "Žádná data";
   return visibleRows
     .map((row) => `${labelSelector(row)} ${formatCompactNumber(valueSelector(row))}`)
     .join(" · ");
@@ -414,31 +414,31 @@ function StreamWindowInsights({ summary, runs }) {
     return { label, count };
   });
   const otherSessions = [...countsByPlatform.values()].reduce((sum, count) => sum + count, 0);
-  if (otherSessions > 0) platforms.push({ label: "其他来源", count: otherSessions });
+  if (otherSessions > 0) platforms.push({ label: "Ostatní zdroje", count: otherSessions });
 
   return (
-    <section className="stream-window-insights" aria-label="当前窗口分析">
+    <section className="stream-window-insights" aria-label="Analýza aktuálního rozsahu">
       <div>
-        <span>语义归组</span>
-        <strong>{formatNumber(runs.length)} 个活动</strong>
-        <em>{formatNumber(groupedEvents)} 条记录 · {compression ? `${compression.toFixed(1)}:1` : "-"}</em>
+        <span>Seskupení podle významu</span>
+        <strong>{formatNumber(runs.length)} aktivit</strong>
+        <em>{formatNumber(groupedEvents)} záznamů · {compression ? `${compression.toFixed(1)}:1` : "-"}</em>
       </div>
       <div>
-        <span>主事件</span>
+        <span>Hlavní událost</span>
         <strong>{typeSummary}</strong>
-        <em>按当前匹配范围排序</em>
+        <em>Podle aktuálního výběru</em>
       </div>
       <div>
-        <span>主模型</span>
+        <span>Hlavní model</span>
         <strong>{modelSummary}</strong>
-        <em>按覆盖会话数统计</em>
+        <em>Podle počtu relací</em>
       </div>
       <div>
-        <span>平台覆盖</span>
-        <dl className="stream-window-insights__platforms" aria-label="各平台匹配会话">
+        <span>Pokrytí platforem</span>
+        <dl className="stream-window-insights__platforms" aria-label="Odpovídající relace podle platformy">
           {platforms.map(({ label, count }) => <div key={label}><dt>{label}</dt><dd>{formatCompactNumber(count)}</dd></div>)}
         </dl>
-        <em>{formatNumber(summary?.counts?.sessions || 0)} 个匹配会话</em>
+        <em>{formatNumber(summary?.counts?.sessions || 0)} odpovídajících relací</em>
       </div>
     </section>
   );
@@ -468,19 +468,19 @@ export function StreamWorkspace({
   const runs = useMemo(() => buildActivityRuns(events, sessions), [events, sessions]);
   const filteredRuns = useMemo(() => filterActivityRuns(runs, viewMode), [runs, viewMode]);
   const scopeFacts = [
-    { label: "匹配", value: formatNumber(matchingCount) },
-    { label: "已载入", value: `${formatNumber(loadedCount)} / ${formatNumber(matchingCount || loadedCount)}` },
-    { label: viewMode === "raw" || searchQuery ? "会话" : "活动", value: formatNumber(viewMode === "raw" || searchQuery ? sessionsCount : filteredRuns.length) },
-    { label: "更新", value: generatedAt ? formatTimeWithSeconds(generatedAt) : "实时" },
+    { label: "Shody", value: formatNumber(matchingCount) },
+    { label: "Načteno", value: `${formatNumber(loadedCount)} / ${formatNumber(matchingCount || loadedCount)}` },
+    { label: viewMode === "raw" || searchQuery ? "Relace" : "Aktivita", value: formatNumber(viewMode === "raw" || searchQuery ? sessionsCount : filteredRuns.length) },
+    { label: "Aktualizace", value: generatedAt ? formatTimeWithSeconds(generatedAt) : "Průběžně" },
   ];
 
   return (
-    <section className="stream-workbench" role="region" aria-label="事件工作台" data-layout="event-explorer" data-search={Boolean(searchQuery)}>
+    <section className="stream-workbench" role="region" aria-label="Pracovní plocha událostí" data-layout="event-explorer" data-search={Boolean(searchQuery)}>
       <div className="stream-layout">
         <Paper className="session-rail" radius="md" p="md">
           <Group justify="space-between" mb="sm">
             <div>
-              <Title order={3}>{searchQuery ? "命中会话" : "最近活跃"}</Title>
+              <Title order={3}>{searchQuery ? "Nalezené relace" : "Nedávná aktivita"}</Title>
             </div>
             <Badge radius="sm" variant="light" color="gray">{formatNumber((sessions || []).length)}</Badge>
           </Group>
@@ -497,20 +497,20 @@ export function StreamWorkspace({
                       </span>
                       <span className="session-rail__main">
                         <span className="session-rail__title-row">
-                          <strong className="session-rail__title" title={session.title || "未命名会话"}>{session.title || "未命名会话"}</strong>
+                          <strong className="session-rail__title" title={session.titleSource === "empty" ? "Nepojmenovaná relace" : session.title || "Nepojmenovaná relace"}>{session.titleSource === "empty" ? "Nepojmenovaná relace" : session.title || "Nepojmenovaná relace"}</strong>
                           <time>{formatTimeWithSeconds(session.latest)}</time>
                         </span>
                         <span className="session-rail__preview" title={preview}>{clipText(preview, 72)}</span>
                         <span className="session-rail__metrics">
-                          {session.isSubagent ? <span title={session.parentTitle}>子 Agent · {clipText(session.parentTitle || "父会话暂不可用", 32)}</span> : null}
-                          {searchQuery ? <span>{formatNumber(session.matchCount)} 处匹配 · {shortSessionId(session.sessionId)}</span> : <><span>{formatCompactNumber(session.totalTokens)} Tok</span><span>{formatNumber(session.count || 0)} 事件</span></>}
+                          {session.isSubagent ? <span title={session.parentTitle}>Podřízený agent · {clipText(session.parentTitle || "Nadřazená relace není dostupná", 32)}</span> : null}
+                          {searchQuery ? <span>{formatNumber(session.matchCount)} shod · {shortSessionId(session.sessionId)}</span> : <><span>{formatCompactNumber(session.totalTokens)} Tok</span><span>{formatNumber(session.count || 0)} událostí</span></>}
                         </span>
                       </span>
                     </button>
                     <button
                       type="button"
                       className="session-rail__detail"
-                      aria-label={`查看会话详情 ${session.title || session.sessionId}`}
+                      aria-label={`Zobrazit detail relace ${session.titleSource === "empty" ? "Nepojmenovaná relace" : session.title || session.sessionId}`}
                       onClick={() => onOpenSessionDetail?.(session, { order: "desc" })}
                     >
                       <IconArrowRight size={15} aria-hidden="true" />
@@ -525,7 +525,7 @@ export function StreamWorkspace({
         <Paper className="feed-panel" radius="md" p="md">
           <Group justify="space-between" mb="sm" align="flex-start">
             <div className="feed-panel__heading">
-              <Title order={3}>{searchQuery ? "问答搜索结果" : scope.title}</Title>
+              <Title order={3}>{searchQuery ? "Výsledky hledání v konverzacích" : scope.title}</Title>
               <Text className="feed-panel__scope">{scope.subtitle}</Text>
             </div>
             <Group gap="xs" className="feed-panel__actions">
@@ -538,7 +538,7 @@ export function StreamWorkspace({
                   leftSection={<IconX size={14} />}
                   onClick={onClearSessionFocus}
                 >
-                  返回全部会话
+                  Zpět na všechny relace
                 </Button>
               ) : null}
               {scopeFacts.map((fact) => (
@@ -572,15 +572,15 @@ export function StreamWorkspace({
               <IconChartBar size={14} stroke={1.8} />
               <span>
                 {loading
-                  ? "正在刷新数据..."
+                  ? "Aktualizace dat..."
                   : viewMode === "raw" || searchQuery
-                    ? `当前显示 ${formatNumber((events || []).length)} 条事件`
-                    : `${formatNumber(filteredRuns.length)} 个活动 · 来自 ${formatNumber((events || []).length)} 条底层事件`}
+                    ? `Aktuálně zobrazeno ${formatNumber((events || []).length)} událostí`
+                    : `${formatNumber(filteredRuns.length)} aktivit · z ${formatNumber((events || []).length)} zdrojových událostí`}
               </span>
             </Text>
             {hasMore ? (
               <Button variant="light" radius="sm" size="xs" onClick={onLoadMore} loading={loading}>
-                加载更早事件
+                Načíst starší události
               </Button>
             ) : null}
           </Group>

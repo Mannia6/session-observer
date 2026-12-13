@@ -1,5 +1,6 @@
 const { fork, execFile } = require("child_process");
 const path = require("path");
+const { SAFE_MODE } = require("./config");
 
 function createQueryExecutor(options = {}) {
   let child = null;
@@ -30,7 +31,8 @@ function createQueryExecutor(options = {}) {
         execArgv: ["--max-old-space-size=112", "--max-semi-space-size=4", "--optimize-for-size", "--expose-gc"],
         stdio: ["ignore", "ignore", "pipe", "ipc"],
         env: { ...process.env, OBSERVER_CODEX_VERSION: require("./versions").codexVersion,
-          OBSERVER_CLAUDE_VERSION: require("./versions").claudeVersion, ...options.env },
+          OBSERVER_CLAUDE_VERSION: require("./versions").claudeVersion, ...options.env,
+          ...(SAFE_MODE ? { OBSERVER_DISABLE_CODEX_STATE: "1" } : {}) },
       });
       child.stderr.on("data", (chunk) => {
         if (/FATAL ERROR|heap out of memory/.test(String(chunk))) failActive("Query exceeded its memory budget");
@@ -66,7 +68,7 @@ function createQueryExecutor(options = {}) {
     if (!child.connected || child.killed) return;
     active = queue.shift();
     active.startedAt = Date.now();
-    active.timer = setTimeout(() => failActive("Query timed out; narrow the range and retry"), options.timeoutMs || 90_000);
+    active.timer = setTimeout(() => failActive("Query timed out; narrow the range and retry"), options.timeoutMs || 1_800_000);
     child.send({ id: active.id, operation: active.operation, args: active.args });
   }
 

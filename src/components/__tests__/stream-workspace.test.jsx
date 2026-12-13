@@ -30,7 +30,7 @@ describe("StreamWorkspace", () => {
       </MantineProvider>,
     );
 
-    expect(screen.getByRole("region", { name: "事件工作台" })).toHaveAttribute("data-layout", "event-explorer");
+    expect(screen.getByRole("region", { name: "Pracovní plocha událostí" })).toHaveAttribute("data-layout", "event-explorer");
   });
 
   test("renders the stream scope rail, summary cards, session list, and event feed", () => {
@@ -153,29 +153,29 @@ describe("StreamWorkspace", () => {
     expect(screen.getByRole("heading", { name: "Incident triage" })).toBeInTheDocument();
     expect(screen.getByText("Codex · 告警视图 · observe")).toBeInTheDocument();
     expect([...container.querySelectorAll(".feed-panel__fact")].map((node) => node.textContent.trim()).slice(0, 3)).toEqual([
-      "匹配 320",
-      "已载入 250 / 320",
-      "活动 2",
+      "Shody 320",
+      "Načteno 250 / 320",
+      "Aktivita 2",
     ]);
     expect(screen.getAllByText("/Users/me/code/session-observer").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "返回全部会话" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Zpět na všechny relace" }).length).toBeGreaterThan(0);
     expect(container.querySelector(".overview-board")).not.toBeInTheDocument();
     expect(screen.queryByText("今日 Token")).not.toBeInTheDocument();
     expect(screen.getAllByText("gpt-5.4").length).toBeGreaterThan(0);
     expect(screen.queryByText("SEMANTIC ACTIVITY")).not.toBeInTheDocument();
-    expect(screen.getAllByText("用户回合").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Kolo uživatele").length).toBeGreaterThan(0);
     expect(screen.getByText("这里需要突出用户消息")).toBeInTheDocument();
     expect(screen.getByText("我会优先展示对话内容")).toBeInTheDocument();
     const activityToggle = screen.getByText("这里需要突出用户消息").closest("button");
     expect(activityToggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(activityToggle);
     expect(activityToggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("region", { name: "当前窗口分析" })).toBeInTheDocument();
-    expect(screen.getByText("2 个活动")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Analýza aktuálního rozsahu" })).toBeInTheDocument();
+    expect(screen.getByText("2 aktivit")).toBeInTheDocument();
     expect(screen.getByText("Token Usage 60 · Tool Call 40")).toBeInTheDocument();
-    const platformCounts = screen.getByLabelText("各平台匹配会话");
+    const platformCounts = screen.getByLabelText("Odpovídající relace podle platformy");
     expect(platformCounts).toHaveTextContent("Codex12Claude Code19Qwen Code0DeepSeek Harness0");
-    fireEvent.click(screen.getAllByRole("button", { name: /查看会话详情 Incident triage/ })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: /Zobrazit detail relace Incident triage/ })[0]);
     expect(onOpenSessionDetail).toHaveBeenLastCalledWith(expect.objectContaining({ sessionId: "sess-1" }), { order: "desc" });
   });
 
@@ -306,9 +306,9 @@ describe("StreamWorkspace", () => {
       </MantineProvider>,
     );
 
-    expect(screen.getByText("46,738")).toBeInTheDocument();
-    expect(screen.getByText("250 / 46,738")).toBeInTheDocument();
-    expect(screen.getByText("活动").closest("span")).toHaveTextContent("活动 0");
+    expect(screen.getByText("46 738")).toBeInTheDocument();
+    expect(screen.getByText("250 / 46 738")).toBeInTheDocument();
+    expect(screen.getByText("Aktivita").closest("span")).toHaveTextContent("Aktivita 0");
     expect(screen.queryByText("10.53亿")).not.toBeInTheDocument();
     expect(screen.getByText("Tool Call 77")).toBeInTheDocument();
     expect(screen.getByText("glm-5 15")).toBeInTheDocument();
@@ -370,7 +370,7 @@ describe("StreamWorkspace", () => {
       </MantineProvider>,
     );
 
-    const clearButtons = screen.getAllByRole("button", { name: "返回全部会话" });
+    const clearButtons = screen.getAllByRole("button", { name: "Zpět na všechny relace" });
     fireEvent.click(clearButtons[clearButtons.length - 1]);
     expect(onClearSessionFocus).toHaveBeenCalledTimes(1);
   });
@@ -489,7 +489,7 @@ describe("StreamWorkspace", () => {
     );
 
     expect(container.querySelectorAll(".event-row").length).toBeLessThan(40);
-    expect(screen.getByText("当前显示 180 条事件")).toBeInTheDocument();
+    expect(screen.getByText("Aktuálně zobrazeno 180 událostí")).toBeInTheDocument();
   });
 
   test("keeps virtual event row keys unique for same-signature events", () => {

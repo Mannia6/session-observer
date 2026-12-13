@@ -10,7 +10,7 @@ const config = require("./server/config");
 const isQueryWorker = process.argv.includes("--query-worker");
 if (!isQueryWorker) config.ensureFrontendBuild();
 const { createQueryExecutor } = require("./server/query-executor");
-const { policyError, readBody } = require("./server/http-policy");
+const { BROWSER_CONTENT_SECURITY_POLICY, policyError, readBody } = require("./server/http-policy");
 const { createSourceWatchers } = require("./server/source-watchers");
 const { createLiveSpeedMonitor } = require("./server/live-speed-monitor");
 const { createPeakRecorder } = require("./server/live-speed-peaks");
@@ -19,6 +19,8 @@ const { NATIVE_SOURCE_TYPES } = require("./shared/source-adapters");
 const { getNativeLocations } = require("./server/source-locations");
 const { parseHistoryFilters, historyCsv } = require("./server/history-query");
 const peakFile = path.join(config.RUNTIME_DIR, "live-speed-peaks.sqlite");
+const efficiencySamplesFile = path.join(config.RUNTIME_DIR, "efficiency-samples.sqlite");
+const { parseEfficiencyQuery } = require("./server/efficiency/service");
 const livePeaks = isQueryWorker ? null : createPeakRecorder(peakFile);
 const liveSpeed = isQueryWorker ? null : createLiveSpeedMonitor({ roots: getNativeLocations(), onSample: livePeaks.observe });
 const executor = isQueryWorker ? null : createQueryExecutor();
@@ -34,7 +36,7 @@ const { createCodexUsageService } = require("./server/codex-usage");
 const { createSessionAnnotationStore } = require("./server/session-annotations");
 const { createDialogueSearchIndex } = require("./server/dialogue-search-index");
 const { createAnalysisServices } = require("./server/analysis-services");
-const analysisServices = createAnalysisServices(config.RUNTIME_DIR);
+const analysisServices = createAnalysisServices(config.RUNTIME_DIR, config.PRICEBOOK_FILE);
 let activeJobId;
 const { parseGenericLineToEvent } = require("./shared/generic-event-parser");
 require("./server/custom-sources").loadCustomSources();
@@ -115,6 +117,18 @@ function mergeUniqueValues(left, right) {
   return [...new Set([...(left || []), ...(right || [])])].filter(Boolean).sort();
 }
 
+const readLimits = require("./server/limits").createLimitsReader({
+  listFiles: require("./server/source-files").listSourceFileRecords,
+});
+
+const claudeLimitsFile = path.join(require("node:os").homedir(), ".claude", "ai-monitor", "limits.json");
+const processSampler = isQueryWorker ? null : require("./server/efficiency/process-sampler").createProcessSampler({
+  file: efficiencySamplesFile,
+  settingsFile: path.join(config.RUNTIME_DIR, "efficiency-settings.json"),
+  claudeSessionsDir: config.CLAUDE_SESSIONS_DIR,
+  readClaudeLimits: () => require("./server/limits").readClaude(claudeLimitsFile),
+});
+
 // Initialize routes with injected dependencies
 routes.init({
   indexManager,
@@ -188,13 +202,15 @@ function runQuery(req, res, operation, args = []) {
 
 // Create HTTP server
 const server = http.createServer((req, res) => {
+  res.setHeader("Content-Security-Policy", BROWSER_CONTENT_SECURITY_POLICY);
+  res.setHeader("X-DNS-Prefetch-Control", "off");
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "no-referrer");
   const denied = policyError(req, { host: config.HOST, port: config.PORT,
     token: process.env.OBSERVER_ACCESS_TOKEN,
     allowedHosts: (process.env.OBSERVER_ALLOWED_HOSTS || "").split(",").filter(Boolean),
-    allowSourceMutations: process.env.OBSERVER_ALLOW_SOURCE_MUTATIONS === "1" });
+    allowSourceMutations: config.allowSourceMutations });
   if (denied) {
     if (denied[0] === 401) res.setHeader("WWW-Authenticate", 'Basic realm="Session Observer", charset="UTF-8"');
     return sendJson(req, res, denied[0], { error: denied[1] });
@@ -212,7 +228,8 @@ const server = http.createServer((req, res) => {
     }
     if (u.pathname === "/api/diagnostics" && req.method === "GET") {
       return sendJson(req, res, 200, { ...executor.state(), watchers: watchers?.state(), source: sourceChangeBus.state(),
-        allowSourceMutations: process.env.OBSERVER_ALLOW_SOURCE_MUTATIONS === "1" });
+        codexStateMetadata: config.SAFE_MODE ? "disabled" : "enabled",
+        allowSourceMutations: config.allowSourceMutations });
     }
     if (u.pathname === "/api/diagnostics/recover" && req.method === "POST") {
       executor.reset();
@@ -346,6 +363,24 @@ const server = http.createServer((req, res) => {
       return runQuery(req, res, "recalculateObservability");
     }
 
+    if (u.pathname === "/api/work-report" && req.method === "GET") return runQuery(req, res, "queryWorkReport");
+
+    if (u.pathname === "/api/limits" && req.method === "GET") return sendJson(req, res, 200, readLimits());
+    if (u.pathname === "/api/efficiency" && req.method === "GET") {
+      let query;
+      try { query = parseEfficiencyQuery(u.searchParams); }
+      catch (error) { return sendJson(req, res, 400, { error: error.message }); }
+      return runQuery(req, res, "queryEfficiency", [query]);
+    }
+    if (u.pathname === "/api/efficiency/live" && req.method === "GET") return sendJson(req, res, 200, processSampler.state());
+    if (u.pathname === "/api/efficiency/settings" && req.method === "PUT") {
+      return readJsonBody(req, res, (value) => {
+        if (!Number.isFinite(value?.intervalSeconds)) return sendJson(req, res, 400, { error: "intervalSeconds required" });
+        processSampler.setInterval(value.intervalSeconds);
+        sendJson(req, res, 200, processSampler.state());
+      });
+    }
+
     if (u.pathname === "/api/codex-usage" && req.method === "GET") {
       codexUsageService.getSnapshot()
         .then((payload) => sendJson(req, res, 200, payload))
@@ -354,6 +389,7 @@ const server = http.createServer((req, res) => {
     }
 
     if (u.pathname === "/api/codex-usage/refresh" && req.method === "POST") {
+      if (config.SAFE_MODE) return sendJson(req, res, 403, { error: "Dotaz na účet Codexu je v izolovaném režimu nedostupný." });
       codexUsageService.refresh()
         .then((payload) => sendJson(req, res, 200, payload))
         .catch((error) => {
@@ -510,7 +546,24 @@ if (isQueryWorker) {
     scanBudgetMs: 4000,
     onProgress: (progress) => { if (activeJobId) process.send?.({ id: activeJobId, progress }); },
   });
+  const workReport = require("./server/work-report").createWorkReport({
+    listFiles: require("./server/source-files").listSourceFileRecords,
+    parsers,
+    cacheFile: path.join(config.RUNTIME_DIR, "work-report-cache.json"),
+    onProgress: (progress) => { if (activeJobId) process.send?.({ id: activeJobId, progress }); },
+  });
+  const efficiency = require("./server/efficiency/service").createEfficiencyQuery({
+    samplesFile: efficiencySamplesFile,
+    store: require("./server/efficiency/store").createStore({
+      file: path.join(config.RUNTIME_DIR, "efficiency.sqlite"),
+      listFiles: require("./server/source-files").listHistoryFileRecords,
+      codexIndexFile: config.CODEX_SESSION_INDEX,
+      onProgress: (progress) => { if (activeJobId) process.send?.({ id: activeJobId, progress }); },
+    }),
+  });
   const operations = {
+    queryEfficiency: efficiency,
+    queryWorkReport: workReport,
     performanceBaseline: performanceHistory.refresh,
     readUsageHistory: (filters, format) => {
       const data = performanceHistory.read(filters, { exportAll: format === "csv" });
@@ -548,7 +601,7 @@ if (isQueryWorker) {
     executor.close();
     process.exit(1);
   }
-  const shutdown = () => { watchers?.close(); performanceBaseline.close(); liveSpeed.close(); livePeaks.close(); executor.close(); server.close(); };
+  const shutdown = () => { watchers?.close(); processSampler.close(); performanceBaseline.close(); liveSpeed.close(); livePeaks.close(); executor.close(); server.close(); };
   process.on("SIGTERM", () => { shutdown(); process.exit(0); });
   process.on("SIGINT", () => { shutdown(); process.exit(0); });
   server.listen(config.PORT, config.HOST, () => {
@@ -561,5 +614,6 @@ if (isQueryWorker) {
     });
     liveSpeed.start();
     performanceBaseline.start();
+    processSampler.start();
   });
 }

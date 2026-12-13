@@ -71,9 +71,9 @@ describe("useCodexUsage", () => {
     await screen.findByText("ready:2026-07-11T13:15:00.000Z");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "查询" })));
     expect(screen.getByText("ready:2026-07-11T13:15:00.000Z")).toBeInTheDocument();
-    expect(screen.getByText(/更新失败.*上次结果/)).toBeInTheDocument();
+    expect(screen.getByText(/Aktualizace limitů Codexu selhala.*předchozí výsledek/)).toBeInTheDocument();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "查询" })));
     expect(screen.getByText("ready:2026-07-11T13:20:00.000Z")).toBeInTheDocument();
-    expect(screen.queryByText(/更新失败/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Aktualizace limitů Codexu selhala/)).not.toBeInTheDocument();
   });
 });

@@ -33,10 +33,10 @@ describe("ConversationDrawer", () => {
       </MantineProvider>,
     );
 
-    const dialog = screen.getAllByRole("dialog", { name: "会话对话" }).at(-1);
+    const dialog = screen.getAllByRole("dialog", { name: "Konverzace relace" }).at(-1);
     expect(within(dialog).getByText("这里的工具调用字体大小还是有问题")).toBeInTheDocument();
     expect(within(dialog).getByText("screenshot.png")).toBeInTheDocument();
-    expect(within(dialog).getByText(/图片附件 · 原始记录/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Obrázková příloha · Původní záznam/)).toBeInTheDocument();
     expect(dialog).not.toHaveTextContent("/var/folders/private");
     expect(dialog).not.toHaveTextContent("Files mentioned by the user");
   });
@@ -92,14 +92,14 @@ describe("ConversationDrawer", () => {
       </MantineProvider>,
     );
 
-    const dialogs = screen.getAllByRole("dialog", { name: "会话对话" });
+    const dialogs = screen.getAllByRole("dialog", { name: "Konverzace relace" });
     const dialog = dialogs[dialogs.length - 1];
 
     expect(screen.getByText("帮我排查为什么会话标题没更新")).toBeInTheDocument();
     expect(screen.getByText("我先看会话聚合链路。")).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByText("工具活动"));
+    fireEvent.click(within(dialog).getByText("Aktivita nástrojů"));
     expect(screen.getByText("server.js")).toBeInTheDocument();
-    expect(screen.getByText(/思考过程/)).toBeInTheDocument();
+    expect(screen.getByText(/Průběh uvažování/)).toBeInTheDocument();
     expect(screen.queryByText("Prompt")).not.toBeInTheDocument();
     expect(screen.queryByText("Tool Call")).not.toBeInTheDocument();
     expect(screen.queryByText("token_count")).not.toBeInTheDocument();
@@ -148,7 +148,7 @@ describe("ConversationDrawer", () => {
       </MantineProvider>,
     );
 
-    const dialogs = screen.getAllByRole("dialog", { name: "会话对话" });
+    const dialogs = screen.getAllByRole("dialog", { name: "Konverzace relace" });
     const dialog = dialogs[dialogs.length - 1];
 
     expect(within(dialog).getByText("帮我检查对话详情为什么重复")).toBeInTheDocument();
@@ -185,8 +185,8 @@ describe("ConversationDrawer", () => {
       </MantineProvider>,
     );
 
-    expect(screen.getByText("当前仅载入最近 100 / 480 条事件")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "加载更早内容" }));
+    expect(screen.getByText("Načteny pouze poslední 100 / 480 událostí")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Načíst starší záznamy" }));
     expect(onLoadMore).toHaveBeenCalledTimes(1);
   });
 
@@ -217,11 +217,11 @@ describe("ConversationDrawer", () => {
       </MantineProvider>,
     );
 
-    const dialogs = screen.getAllByRole("dialog", { name: "会话对话" });
+    const dialogs = screen.getAllByRole("dialog", { name: "Konverzace relace" });
     const dialog = dialogs[dialogs.length - 1];
 
-    expect(within(dialog).getByText("会话进度")).toBeInTheDocument();
-    expect(within(dialog).getByText("已载入最近 100 / 共 480 条事件")).toBeInTheDocument();
+    expect(within(dialog).getByText("Průběh načítání relace")).toBeInTheDocument();
+    expect(within(dialog).getByText("Načteno posledních 100 / celkem 480 událostí")).toBeInTheDocument();
   });
 
   test("renders conversation content inside a dedicated fixed-height scroll shell", () => {
@@ -270,7 +270,13 @@ describe("ConversationDrawer", () => {
             {
               time: "2026-04-19T10:00:00.000Z",
               callType: "Agent",
-              content: "支持 **加粗** 和 `inline code`",
+              content: [
+                "支持 **加粗** 和 `inline code`",
+                "![Vzdálený](https://observer-audit.invalid/image.png)",
+                "![Místní](/assets/test.png)",
+                "[Otevřít odkaz](https://observer-audit.invalid/link)",
+                '<img src="https://observer-audit.invalid/raw.png">',
+              ].join("\n\n"),
             },
             {
               time: "2026-04-19T10:00:01.000Z",
@@ -282,22 +288,30 @@ describe("ConversationDrawer", () => {
               time: "2026-04-19T10:00:02.000Z",
               callType: "Tool_Result",
               toolName: "Tool",
-              content: "## 输出摘要\n\n- 第一项\n- 第二项",
+              content: "## 输出摘要\n\n- 第一项\n- 第二项\n\n![Odkazovaný][image]\n\n[image]: //observer-audit.invalid/image.png",
             },
           ]}
         />
       </MantineProvider>,
     );
 
-    const dialogs = screen.getAllByRole("dialog", { name: "会话对话" });
+    const dialogs = screen.getAllByRole("dialog", { name: "Konverzace relace" });
     const dialog = dialogs[dialogs.length - 1];
 
     expect(dialog.querySelector(".conv-message-body strong")).toHaveTextContent("加粗");
     expect(dialog.querySelector(".conv-message-body code")).toHaveTextContent("inline code");
-    fireEvent.click(within(dialog).getByText("工具活动"));
+    const localImage = within(dialog).getByRole("img", { name: "Místní" });
+    expect(new URL(localImage.src).pathname).toBe("/assets/test.png");
+    const link = within(dialog).getByRole("link", { name: "Otevřít odkaz" });
+    expect(link).toHaveAttribute("href", "https://observer-audit.invalid/link");
+    expect(link).toHaveAttribute("rel", "noreferrer");
+    fireEvent.click(within(dialog).getByText("Aktivita nástrojů"));
     expect(dialog.querySelector(".conv-json .json-token--key")).toHaveTextContent("\"path\"");
     expect(dialog.querySelector(".conv-markdown h2")).toHaveTextContent("输出摘要");
     expect(dialog.querySelectorAll(".conv-markdown li")).toHaveLength(2);
+    expect(within(dialog).getByText("Obrázek byl zablokován (Vzdálený).")).toBeInTheDocument();
+    expect(within(dialog).getByText("Obrázek byl zablokován (Odkazovaný).")).toBeInTheDocument();
+    expect([...dialog.querySelectorAll(".conv-markdown img")]).toEqual([localImage]);
   });
 
   test("keeps a session id copy action in the conversation header", () => {
@@ -322,9 +336,9 @@ describe("ConversationDrawer", () => {
       </MantineProvider>,
     );
 
-    const dialogs = screen.getAllByRole("dialog", { name: "会话对话" });
+    const dialogs = screen.getAllByRole("dialog", { name: "Konverzace relace" });
     const dialog = dialogs[dialogs.length - 1];
-    fireEvent.click(within(dialog).getByRole("button", { name: /复制会话 id · 019da544/i }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /Kopírovat ID relace · 019da544/i }));
     expect(onCopySessionId).toHaveBeenCalledWith("019da544-e133-7b71-9e63-79d2bbba8713");
   });
 
@@ -374,19 +388,19 @@ describe("ConversationDrawer", () => {
       </MantineProvider>,
     );
 
-    const dialogs = screen.getAllByRole("dialog", { name: "会话对话" });
+    const dialogs = screen.getAllByRole("dialog", { name: "Konverzace relace" });
     const dialog = dialogs[dialogs.length - 1];
 
-    expect(within(dialog).getByText("回合导航")).toBeInTheDocument();
-    expect(within(dialog).getByRole("combobox", { name: "回合导航" })).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "上一轮" })).toBeEnabled();
-    expect(within(dialog).getByRole("button", { name: "下一轮" })).toBeDisabled();
-    expect(within(dialog).getByText("已渲染 2 / 2 轮")).toBeInTheDocument();
-    expect(within(dialog).getByText("拖动定位回合")).toBeInTheDocument();
-    expect(within(dialog).getByRole("slider", { name: "拖动定位回合" })).toBeInTheDocument();
-    expect(within(dialog).getByText("工具 1")).toBeInTheDocument();
-    expect(within(dialog).getByText("工具活动")).toBeInTheDocument();
-    expect(within(dialog).getByText("1 项 · Read")).toBeInTheDocument();
+    expect(within(dialog).getByText("Navigace mezi koly")).toBeInTheDocument();
+    expect(within(dialog).getByRole("combobox", { name: "Navigace mezi koly" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Předchozí kolo" })).toBeEnabled();
+    expect(within(dialog).getByRole("button", { name: "Další kolo" })).toBeDisabled();
+    expect(within(dialog).getByText("Zobrazeno 2 / 2 kol")).toBeInTheDocument();
+    expect(within(dialog).getByText("Tažením vyberte kolo")).toBeInTheDocument();
+    expect(within(dialog).getByRole("slider", { name: "Tažením vyberte kolo" })).toBeInTheDocument();
+    expect(within(dialog).getByText("Nástroje 1")).toBeInTheDocument();
+    expect(within(dialog).getByText("Aktivita nástrojů")).toBeInTheDocument();
+    expect(within(dialog).getByText("1 položek · Read")).toBeInTheDocument();
   });
 
   test("limits initially rendered turns and lets users reveal more", () => {
@@ -414,16 +428,16 @@ describe("ConversationDrawer", () => {
       </MantineProvider>,
     );
 
-    const dialogs = screen.getAllByRole("dialog", { name: "会话对话" });
+    const dialogs = screen.getAllByRole("dialog", { name: "Konverzace relace" });
     const dialog = dialogs[dialogs.length - 1];
 
-    expect(within(dialog).getByText(/已渲染 8 \/ 12 轮/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Zobrazeno 8 \/ 12 kol/)).toBeInTheDocument();
     expect(within(dialog).getByText("第 12 轮问题")).toBeInTheDocument();
     expect(within(dialog).queryByText("第 4 轮问题")).not.toBeInTheDocument();
 
-    fireEvent.click(within(dialog).getByRole("button", { name: "显示更早回合" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Zobrazit starší kola" }));
     expect(within(dialog).getByText("第 1 轮问题")).toBeInTheDocument();
-    expect(within(dialog).getByText(/已渲染 12 \/ 12 轮/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Zobrazeno 12 \/ 12 kol/)).toBeInTheDocument();
   });
 
   test("keeps the rendered turn window bounded when navigating deep into a session", () => {
@@ -451,9 +465,9 @@ describe("ConversationDrawer", () => {
       </MantineProvider>,
     );
 
-    const dialogs = screen.getAllByRole("dialog", { name: "会话对话" });
+    const dialogs = screen.getAllByRole("dialog", { name: "Konverzace relace" });
     const dialog = dialogs[dialogs.length - 1];
-    const previousButton = within(dialog).getByRole("button", { name: "上一轮" });
+    const previousButton = within(dialog).getByRole("button", { name: "Předchozí kolo" });
 
     for (let index = 0; index < 11; index += 1) {
       fireEvent.click(previousButton);
@@ -461,7 +475,7 @@ describe("ConversationDrawer", () => {
 
     expect(within(dialog).getByText("第 1 轮问题")).toBeInTheDocument();
     expect(dialog.querySelectorAll(".conversation-turn")).toHaveLength(8);
-    expect(within(dialog).getByText(/当前范围 1-8/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Aktuální rozsah 1-8/)).toBeInTheDocument();
   });
 
   test("searches conversation content and jumps to the matched turn window", () => {
@@ -489,19 +503,19 @@ describe("ConversationDrawer", () => {
       </MantineProvider>,
     );
 
-    const dialogs = screen.getAllByRole("dialog", { name: "会话对话" });
+    const dialogs = screen.getAllByRole("dialog", { name: "Konverzace relace" });
     const dialog = dialogs[dialogs.length - 1];
 
     expect(within(dialog).queryByText("第 2 轮问题，包含特殊答案")).not.toBeInTheDocument();
-    fireEvent.change(within(dialog).getByRole("textbox", { name: "搜索对话内容或回合" }), {
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Hledat v konverzaci nebo kolech" }), {
       target: { value: "特殊答案" },
     });
 
-    expect(within(dialog).getByText("命中 1 / 1 · 第 2 轮 · 用户")).toBeInTheDocument();
+    expect(within(dialog).getByText("Shoda 1 / 1 · kolo 2 · Uživatel")).toBeInTheDocument();
     expect(within(dialog).getAllByText("第 2 轮问题，包含特殊答案").length).toBeGreaterThanOrEqual(1);
     expect(dialog.querySelector(".conversation-highlight")).toHaveTextContent("特殊答案");
     expect(dialog.querySelectorAll(".conversation-turn")).toHaveLength(8);
-    expect(within(dialog).getByText(/当前范围 1-8/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Aktuální rozsah 1-8/)).toBeInTheDocument();
   });
 
   test("keeps search controls in place when moving between matches", () => {
@@ -539,16 +553,16 @@ describe("ConversationDrawer", () => {
         </MantineProvider>,
       );
 
-      const dialogs = screen.getAllByRole("dialog", { name: "会话对话" });
+      const dialogs = screen.getAllByRole("dialog", { name: "Konverzace relace" });
       const dialog = dialogs[dialogs.length - 1];
-      fireEvent.change(within(dialog).getByRole("textbox", { name: "搜索对话内容或回合" }), {
+      fireEvent.change(within(dialog).getByRole("textbox", { name: "Hledat v konverzaci nebo kolech" }), {
         target: { value: "needle" },
       });
 
-      fireEvent.click(within(dialog).getByRole("button", { name: "下一处" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Další shoda" }));
 
-      expect(within(dialog).getByText("命中 2 / 2 · 第 10 轮 · 用户")).toBeInTheDocument();
-      expect(within(dialog).getByRole("textbox", { name: "搜索对话内容或回合" })).toBeInTheDocument();
+      expect(within(dialog).getByText("Shoda 2 / 2 · kolo 10 · Uživatel")).toBeInTheDocument();
+      expect(within(dialog).getByRole("textbox", { name: "Hledat v konverzaci nebo kolech" })).toBeInTheDocument();
       expect(scrollIntoView).not.toHaveBeenCalled();
     } finally {
       Element.prototype.scrollIntoView = originalScrollIntoView;
@@ -587,15 +601,15 @@ describe("ConversationDrawer", () => {
       </MantineProvider>,
     );
 
-    const dialogs = screen.getAllByRole("dialog", { name: "会话对话" });
+    const dialogs = screen.getAllByRole("dialog", { name: "Konverzace relace" });
     const dialog = dialogs[dialogs.length - 1];
 
     expect(within(dialog).queryByText("工具输出里包含 needle-value")).not.toBeInTheDocument();
-    fireEvent.change(within(dialog).getByRole("textbox", { name: "搜索对话内容或回合" }), {
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Hledat v konverzaci nebo kolech" }), {
       target: { value: "needle-value" },
     });
 
-    expect(within(dialog).getByText("命中 1 / 1 · 第 1 轮 · 工具结果")).toBeInTheDocument();
+    expect(within(dialog).getByText("Shoda 1 / 1 · kolo 1 · Výsledek nástroje")).toBeInTheDocument();
     expect(dialog.querySelector(".conv-code")).toHaveTextContent("工具输出里包含 needle-value");
     expect(dialog.querySelector(".conversation-highlight")).toHaveTextContent("needle-value");
   });
@@ -627,13 +641,13 @@ describe("ConversationDrawer", () => {
       </MantineProvider>,
     );
 
-    const dialogs = screen.getAllByRole("dialog", { name: "会话对话" });
+    const dialogs = screen.getAllByRole("dialog", { name: "Konverzace relace" });
     const dialog = dialogs[dialogs.length - 1];
 
-    expect(within(dialog).getByText(/内容较长，已显示预览/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Obsah je dlouhý; zobrazuje se náhled/)).toBeInTheDocument();
     expect(dialog.querySelector(".conv-markdown h2")).not.toBeInTheDocument();
 
-    fireEvent.click(within(dialog).getByRole("button", { name: "展开完整内容" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Zobrazit celý obsah" }));
     expect(dialog.querySelector(".conv-markdown h2")).toHaveTextContent("不应默认渲染的标题");
   });
 
@@ -670,14 +684,14 @@ describe("ConversationDrawer", () => {
       </MantineProvider>,
     );
 
-    const dialogs = screen.getAllByRole("dialog", { name: "会话对话" });
+    const dialogs = screen.getAllByRole("dialog", { name: "Konverzace relace" });
     const dialog = dialogs[dialogs.length - 1];
 
-    expect(within(dialog).getByText("工具活动")).toBeInTheDocument();
-    expect(within(dialog).getByText(/40 项/)).toBeInTheDocument();
+    expect(within(dialog).getByText("Aktivita nástrojů")).toBeInTheDocument();
+    expect(within(dialog).getByText(/40 položek/)).toBeInTheDocument();
     expect(within(dialog).queryByText("隐藏工具结果 lazy-secret-39")).not.toBeInTheDocument();
 
-    fireEvent.click(within(dialog).getByText("工具活动"));
+    fireEvent.click(within(dialog).getByText("Aktivita nástrojů"));
     expect(within(dialog).getByText("隐藏工具结果 lazy-secret-39")).toBeInTheDocument();
   });
 });

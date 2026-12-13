@@ -6,7 +6,7 @@ export function usePerformanceBaseline(revision, status) {
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/performance-baseline", { signal: controller.signal }).then(async (response) => {
-      if (!response.ok) throw new Error("无法读取历史基线");
+      if (!response.ok) throw new Error("Historický základ nelze načíst");
       const value = await response.json();
       if (!controller.signal.aborted) { setData(value); setRequestError(""); }
     }).catch((error) => { if (!controller.signal.aborted) setRequestError(error.message); });
@@ -16,7 +16,7 @@ export function usePerformanceBaseline(revision, status) {
     try {
       setRequestError("");
       const response = await fetch("/api/performance-baseline/refresh", { method: "POST", headers: { "X-Observer-Request": "1" } });
-      if (!response.ok) throw new Error("无法更新历史基线");
+      if (!response.ok) throw new Error("Historický základ nelze aktualizovat");
       setData(await response.json());
     } catch (error) { setRequestError(error.message); }
   }, []);

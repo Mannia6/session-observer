@@ -94,7 +94,7 @@ export function useStreamData({
     } catch (error) {
       if (error.name === "AbortError" || requestId !== eventRequestId.current) return null;
       notify({
-        title: "事件流加载失败",
+        title: "Načtení událostí selhalo",
         message: String(error.message || error),
         color: "red",
       });

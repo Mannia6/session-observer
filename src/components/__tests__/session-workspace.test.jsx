@@ -7,6 +7,29 @@ import { SessionWorkspace } from "../session-workspace";
 describe("SessionWorkspace", () => {
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  test("překládá pouze zástupný adresář a ponechává skutečný název", () => {
+    const section = (cwd) => ({ key: "未分类", cwd: "未分类", label: "未分类", groupType: "cwd", total: 1,
+      sessions: [{ sessionId: "s", title: "Relace", cwd, sourceType: "codex" }] });
+    const renderWorkspace = (cwd) => <MantineProvider><SessionWorkspace sections={[section(cwd)]} workspaceIndex={[]} selectedIds={[]} /></MantineProvider>;
+    const view = render(renderWorkspace(""));
+    expect(screen.getAllByText("Nezařazeno").length).toBeGreaterThan(0);
+    view.rerender(renderWorkspace("未分类"));
+    expect(screen.getAllByText("未分类").length).toBeGreaterThan(0);
+  });
+
+  test("zobrazí a zkopíruje bezpečný příkaz pro konkrétní relaci", async () => {
+    const id = "12345678-1234-1234-1234-123456789abc";
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    render(<MantineProvider><SessionWorkspace sections={[]} workspaceIndex={[]} selectedIds={[]} selectedSessionId={id}
+      detailSession={{ sessionId: id, cwd: "/tmp/a'b", sourceType: "codex" }} detailEvents={[]} detailPage={{}} /></MantineProvider>);
+    fireEvent.click(screen.getByText("Příkazy pro Ubuntu"));
+    expect(screen.getByText(/cd '\/tmp\/a'\\''b' && codex resume/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Kopírovat: Pokračovat v relaci" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(`cd '/tmp/a'\\''b' && codex resume '${id}'`));
   });
 
   test("renders the session library workbench landmark", () => {
@@ -26,7 +49,7 @@ describe("SessionWorkspace", () => {
       </MantineProvider>,
     );
 
-    expect(screen.getByRole("region", { name: "会话工作台" })).toHaveAttribute("data-layout", "session-library");
+    expect(screen.getByRole("region", { name: "Pracovní plocha relací" })).toHaveAttribute("data-layout", "session-library");
   });
 
   test("renders active sessions above the grouped session list", () => {
@@ -75,12 +98,12 @@ describe("SessionWorkspace", () => {
       </MantineProvider>,
     );
 
-    expect(screen.getByText("2 个最近活跃的主会话")).toBeInTheDocument();
-    expect(screen.getByText("最近活跃的主会话")).toBeInTheDocument();
-    expect(screen.getByText("最近 30 分钟有新事件，子 Agent 归入主会话")).toBeInTheDocument();
-    expect(screen.getByText("含 2 个活跃子 Agent")).toBeInTheDocument();
-    expect(screen.getByText("还有 1 个活跃会话")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /查看活跃会话详情 当前项目 UI 调整/ }));
+    expect(screen.getByText("2 nedávných hlavních relací")).toBeInTheDocument();
+    expect(screen.getByText("Nedávno zaznamenané hlavní relace")).toBeInTheDocument();
+    expect(screen.getByText("Nové události za posledních 30 min; podřízení agenti patří k hlavním relacím")).toBeInTheDocument();
+    expect(screen.getByText("Nedávná aktivita podřízených agentů: 2")).toBeInTheDocument();
+    expect(screen.getByText("Další nedávné relace: 1")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Zobrazit detail nedávné relace 当前项目 UI 调整/ }));
     expect(onOpenSessionDetail).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "active-1" }));
     expect(screen.queryByRole("button", { name: /查看活跃会话对话 当前项目 UI 调整/ })).not.toBeInTheDocument();
   });
@@ -134,11 +157,11 @@ describe("SessionWorkspace", () => {
       </MantineProvider>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /复制会话 id · 019da544/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Kopírovat ID relace · 019da544/i }));
     expect(onCopySessionId).toHaveBeenCalledWith("019da544-e133-7b71-9e63-79d2bbba8713");
     expect(screen.getByRole("heading", { name: "session.jsonl" })).toBeInTheDocument();
     expect(screen.getAllByText(/session\.jsonl/).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: /定位工作目录 .*session-observer/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Přejít na pracovní adresář .*session-observer/i }));
     expect(onFocusWorkspace).toHaveBeenCalledWith("/Users/me/code/session-observer");
   });
 
@@ -185,9 +208,9 @@ describe("SessionWorkspace", () => {
       </MantineProvider>,
     );
 
-    expect(screen.getAllByText("Token 未记录").length).toBeGreaterThan(0);
-    expect(screen.getByTitle("2 个原始会话 · 每个约 6 条事件")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("checkbox", { name: "选择 这个 npm script 怎么启动" }));
+    expect(screen.getAllByText("Tokeny nejsou zaznamenány").length).toBeGreaterThan(0);
+    expect(screen.getByTitle("2 původních relací · přibližně 6 událostí")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Vybrat 这个 npm script 怎么启动" }));
     expect(onToggleSelect).toHaveBeenCalledWith(["older", "newer"]);
   });
 
@@ -353,12 +376,12 @@ describe("SessionWorkspace", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Codex app session name" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Codex app session name" })).toHaveAttribute("title", "Codex 名称：Codex app session name");
+    expect(screen.getByRole("heading", { name: "Codex app session name" })).toHaveAttribute("title", "Název Codexu: Codex app session name");
     expect(screen.queryByRole("heading", { name: "A later message that must not replace the title" })).not.toBeInTheDocument();
-    expect(screen.getByText("会话目标")).toBeInTheDocument();
-    expect(screen.getByRole("log", { name: "会话聊天记录" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "对话" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByLabelText("用户消息")).toBeInTheDocument();
+    expect(screen.getByText("Cíl relace")).toBeInTheDocument();
+    expect(screen.getByRole("log", { name: "Historie konverzace relace" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Konverzace" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByLabelText("Zpráva uživatele")).toBeInTheDocument();
     expect(screen.queryByText("你")).not.toBeInTheDocument();
     expect(screen.getByText("Agent")).toBeInTheDocument();
     expect(screen.getAllByText(/用户输入 · 改造详情页/).length).toBeGreaterThan(0);
@@ -368,21 +391,21 @@ describe("SessionWorkspace", () => {
     const continuation = screen.getByText("随后检查窄屏的长代码显示").closest(".conv-row");
     expect(continuation).toHaveClass("is-grouped");
     expect(continuation.querySelector("time")).toHaveAttribute("datetime", "2026-05-31T10:01:08.000Z");
-    expect(screen.getByText("运行过程")).toBeInTheDocument();
+    expect(screen.getByText("Průběh")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /用户输入 · 改造详情页/ }));
     expect(container.querySelector(".session-chat-turn__body")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /用户输入 · 改造详情页/ }));
     expect(container.querySelector(".session-chat-turn__body")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "用量" }));
-    expect(screen.getByText("完整会话 Token 构成")).toBeInTheDocument();
-    expect(screen.getByText("模型")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "成果" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Využití" }));
+    expect(screen.getByText("Složení tokenů celé relace")).toBeInTheDocument();
+    expect(screen.getByText("Model")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Výsledky" }));
     expect(screen.getByText("exec_command")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "在事件流聚焦当前会话" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zaměřit aktuální relaci v událostech" }));
     expect(onFocusStreamSession).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "sess-1" }));
-    expect(screen.getByRole("tab", { name: "回放" })).toBeInTheDocument();
-    expect(screen.getByText("本地评估")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "取消当前会话聚焦" }));
+    expect(screen.getByRole("tab", { name: "Přehrání" })).toBeInTheDocument();
+    expect(screen.getByText("Místní hodnocení")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Zrušit zaměření aktuální relace" }));
     expect(onClearSessionFocus).toHaveBeenCalledOnce();
   });
 
@@ -421,7 +444,7 @@ describe("SessionWorkspace", () => {
       </MantineProvider>,
     );
 
-    expect(screen.getAllByText("开始").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Začátek").length).toBeGreaterThan(0);
     expect(screen.getByText(formatDateTime("2026-05-30T08:15:00.000Z"))).toBeInTheDocument();
   });
 });

@@ -43,7 +43,7 @@
   function fmtNum(value) {
     const n = Number(value);
     if (!Number.isFinite(n)) return "-";
-    return n.toLocaleString("zh-CN");
+    return n.toLocaleString("cs-CZ");
   }
 
   function fmtTokenHuman(value) {

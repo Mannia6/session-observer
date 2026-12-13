@@ -1,6 +1,7 @@
 import sourceAdapters from "../../shared/source-adapters.js";
 
-const zhNumber = new Intl.NumberFormat("zh-CN");
+const csNumber = new Intl.NumberFormat("cs-CZ");
+const csDecimal = new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 2 });
 const { NATIVE_SOURCE_TYPES, getSourceAdapter } = sourceAdapters;
 export const PLATFORM_OPTIONS = NATIVE_SOURCE_TYPES.map((value) => ({ value, label: getSourceAdapter(value).label }));
 const platformStyles = new Map([
@@ -13,23 +14,20 @@ const platformStyles = new Map([
 export function formatNumber(value) {
   const num = Number(value);
   if (!Number.isFinite(num)) return "-";
-  return zhNumber.format(num);
+  return csNumber.format(num);
 }
 
 export function formatCompactNumber(value) {
   const num = Number(value);
   if (!Number.isFinite(num)) return "-";
-  if (Math.abs(num) >= 1_000_000) return `${(num / 1_000_000).toFixed(1).replace(/\.0$/, "")}m`;
-  if (Math.abs(num) >= 1_000) return `${(num / 1_000).toFixed(1).replace(/\.0$/, "")}k`;
-  return zhNumber.format(num);
+  if (Math.abs(num) >= 1_000_000_000) return `${csDecimal.format(num / 1_000_000_000)} mld.`;
+  if (Math.abs(num) >= 1_000_000) return `${csDecimal.format(num / 1_000_000)} mil.`;
+  if (Math.abs(num) >= 1_000) return `${csDecimal.format(num / 1_000)} tis.`;
+  return csNumber.format(num);
 }
 
 export function formatHumanNumber(value) {
-  const num = Number(value);
-  if (!Number.isFinite(num)) return "-";
-  if (Math.abs(num) >= 1_0000_0000) return `${(num / 1_0000_0000).toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1")}亿`;
-  if (Math.abs(num) >= 1_0000) return `${(num / 1_0000).toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1")}万`;
-  return zhNumber.format(num);
+  return formatCompactNumber(value);
 }
 
 export function formatBytes(value) {
@@ -43,14 +41,14 @@ export function formatBytes(value) {
     unitIndex += 1;
   }
   const signed = num < 0 ? -current : current;
-  return `${signed.toFixed(unitIndex === 0 ? 0 : 1).replace(/\.0$/, "")} ${units[unitIndex]}`;
+  return `${new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: unitIndex === 0 ? 0 : 1 }).format(signed)} ${units[unitIndex]}`;
 }
 
 export function formatDateTime(value) {
   if (!value) return "-";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat("cs-CZ", {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
@@ -62,7 +60,7 @@ export function formatFullDateTime(value) {
   if (!value) return "-";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat("cs-CZ", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -72,7 +70,7 @@ export function formatFullDateTime(value) {
   }).format(date);
 }
 
-export function platformLabel(value, fallback = "Unknown") {
+export function platformLabel(value, fallback = "Neznámá platforma") {
   return PLATFORM_OPTIONS.find((platform) => platform.value === value)?.label || fallback;
 }
 
@@ -85,7 +83,7 @@ export function platformBadgeColor(value, claudeColor = "orange") {
 }
 
 export function callTypeLabel(value) {
-  return String(value || "Unknown").replace(/_/g, " ");
+  return String(value || "Neznámý typ").replace(/_/g, " ");
 }
 
 export function shortSessionId(value) {

@@ -41,7 +41,7 @@ export function EventDrawer({ event, opened, onClose, onCopy, onCopySessionId, o
       onClose={onClose}
       position="right"
       size="42rem"
-      title="事件详情"
+      title="Detail události"
       padding="lg"
       classNames={{ body: "drawer-body" }}
     >
@@ -56,29 +56,29 @@ export function EventDrawer({ event, opened, onClose, onCopy, onCopySessionId, o
                 {callTypeLabel(event.callType)}
               </Badge>
               <Badge radius="xl" variant="light" color="gray">
-                {event.model || "unknown"}
+                {event.model || "Neznámý model"}
               </Badge>
             </Group>
-            <Title order={4}>{event.sessionTitle || "未命名会话"}</Title>
+            <Title order={4}>{event.sessionTitle || "Nepojmenovaná relace"}</Title>
             <Text className="event-detail-summary">{readableEventSummary(event, 280)}</Text>
           </div>
 
           <div className="event-detail-grid">
             <div>
-              <Text className="event-detail-label">时间</Text>
+              <Text className="event-detail-label">Čas</Text>
               <Text className="event-detail-value">{formatFullDateTime(event.time)}</Text>
             </div>
             <div>
-              <Text className="event-detail-label">会话</Text>
+              <Text className="event-detail-label">Relace</Text>
               <Text className="event-detail-value">{shortSessionId(event.sessionId)}</Text>
             </div>
             <div>
-              <Text className="event-detail-label">事件键</Text>
-              <Text className="event-detail-value">{event.extra || "事件详情"}</Text>
+              <Text className="event-detail-label">Klíč události</Text>
+              <Text className="event-detail-value">{event.extra || "Detail události"}</Text>
             </div>
             <div>
-              <Text className="event-detail-label">工作目录</Text>
-              <Text className="event-detail-value event-detail-value--path">{event.cwd || "无目录信息"}</Text>
+              <Text className="event-detail-label">Pracovní adresář</Text>
+              <Text className="event-detail-value event-detail-value--path">{event.cwd || "Adresář není k dispozici"}</Text>
             </div>
           </div>
 
@@ -89,7 +89,7 @@ export function EventDrawer({ event, opened, onClose, onCopy, onCopySessionId, o
               color="gray"
               onClick={toggleRaw}
             >
-              {showRawJson ? "隐藏 JSON" : "查看记录 JSON"}
+              {showRawJson ? "Skrýt JSON" : "Zobrazit JSON záznamu"}
             </Button>
             <Group gap="xs">
               <Button
@@ -99,7 +99,7 @@ export function EventDrawer({ event, opened, onClose, onCopy, onCopySessionId, o
                 leftSection={<IconCopy size={16} />}
                 onClick={() => onCopySessionId?.(event.sessionId)}
               >
-                复制会话 ID
+                Kopírovat ID relace
               </Button>
               <Button
                 variant="light"
@@ -108,7 +108,7 @@ export function EventDrawer({ event, opened, onClose, onCopy, onCopySessionId, o
                 leftSection={<IconRoute size={16} />}
                 onClick={() => onOpenSessionDetail?.(event, { order: "desc" })}
               >
-                打开会话详情
+                Otevřít detail relace
               </Button>
               <Button
                 variant="light"
@@ -117,15 +117,15 @@ export function EventDrawer({ event, opened, onClose, onCopy, onCopySessionId, o
                 leftSection={<IconCopy size={16} />}
                 onClick={() => onCopy(rawEvent || event)}
               >
-                {rawEvent ? "复制记录 JSON" : "复制摘要 JSON"}
+                {rawEvent ? "Kopírovat JSON záznamu" : "Kopírovat JSON souhrnu"}
               </Button>
             </Group>
           </Group>
           {showRawJson ? (
             <ScrollArea offsetScrollbars className="drawer-json-shell">
-              {loadingRaw ? <Text size="xs">正在读取记录...</Text> : null}
+              {loadingRaw ? <Text size="xs">Načítání záznamu...</Text> : null}
               {rawError ? <Text size="xs" c="red" role="alert">{rawError}</Text> : null}
-              {rawEvent?.rawTruncated ? <Text size="xs" c="orange">超大字段已精简，原始日志未修改；问答正文可在会话详情分段读取。</Text> : null}
+              {rawEvent?.rawTruncated ? <Text size="xs" c="orange">Velká pole byla zkrácena; původní záznam zůstal beze změny. Obsah konverzace lze po částech načíst v detailu relace.</Text> : null}
               {rawEvent ? <JsonCodeBlock value={rawEvent} className="drawer-json" /> : null}
             </ScrollArea>
           ) : null}

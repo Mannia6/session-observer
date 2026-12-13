@@ -11,6 +11,13 @@ const row = (offset, type, uuid, fields = {}) => ({
 const telemetry = (offset, uuid, event) => row(offset, "system", uuid, { subtype: "ui_telemetry", systemPayload: { uiEvent: event } });
 const usage = { promptTokenCount: 120, cachedContentTokenCount: 70, candidatesTokenCount: 30, thoughtsTokenCount: 10, totalTokenCount: 150 };
 
+test("Qwen preserves original conversation text and localizes only an empty-input placeholder", () => {
+  const actual = row(0, "user", "actual", { message: { parts: [{ text: "(无文本输入)" }] } });
+  const empty = row(0, "user", "empty", { message: { parts: [] } });
+  assert.equal(parseQwenCodeLineToEvent(actual, {})[0].content, "(无文本输入)");
+  assert.equal(parseQwenCodeLineToEvent(empty, {})[0].content, "(Bez textového vstupu)");
+});
+
 test("Qwen Code parses native messages, tools and usage and pairs completed timing without double counting", () => {
   const rows = [
     row(-7000, "user", "u1", { message: { parts: [{ text: "Inspect the project" }] } }),

@@ -74,7 +74,7 @@
       const result = kind === "tool-call" && event.callId
         ? results.get(`${event.sessionId}|${event.callId}`)?.find((item) => toMs(item.time) >= currentMs) : null;
       const durationMs = result && currentMs != null ? toMs(result.time) - currentMs : null;
-      const kindTitle = kind === "tool-call" ? "工具调用" : kind === "tool-result" ? "工具结果" : event.callType || "事件";
+      const kindTitle = kind === "tool-call" ? "工具调用" : kind === "tool-result" ? "工具结果" : event.callType || "Událost";
       return {
         id: event.eventId || event.id || `${event?.sessionId || "session"}-${index}`,
         eventId: event.eventId || event.id || "",

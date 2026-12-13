@@ -19,14 +19,14 @@ test("compressed DSH sessions feed scoped trends, retained peaks, tool replay an
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/?tab=overview");
     const panel = page.getByTestId("live-speed-panel");
-    await expect(panel.getByRole("status")).toHaveText("实时连接");
+    await expect(panel.getByRole("status")).toHaveText("Připojeno");
     fs.mkdirSync(folder, { recursive: true });
     const started = Date.now() - 2000;
     let seq = 0;
     const row = (type, time, data = {}) => ({ type, seq: ++seq, time, data });
     append({ type: "session", version: 4, id: sessionId, createdAt: started - 1000, cwd: "/fixture/dsh" },
       row("user/message", started - 500, { content: [{ type: "text", text: "校验压缩会话" }] }), row("step/start", started));
-    await expect(panel.getByRole("button", { name: `查看会话 ${sessionId}` })).toContainText("生成中");
+    await expect(panel.getByRole("button", { name: `Zobrazit relaci ${sessionId}` })).toContainText("Generování");
     for (let i = 1; i <= 3; i++) {
       const callId = `${sessionId}-tool-${i}`;
       append(row("tool/call", started + i * 100, { callId, name: "validate_log", arguments: { mode: "check" } }),
@@ -37,38 +37,38 @@ test("compressed DSH sessions feed scoped trends, retained peaks, tool replay an
         content: [{ type: "text", text: "检查记录。".repeat(12_000) + keyword }] },
       usage: { inputTokens: 50, cacheReadTokens: 100, cacheWriteTokens: 20, outputTokens: 60 },
     }));
-    await panel.getByRole("button", { name: "查看 DeepSeek Harness 趋势" }).click();
-    await expect(panel.getByRole("img", { name: "近 5 分钟 DeepSeek Harness 输出速度趋势" })).toBeVisible();
+    await panel.getByRole("button", { name: "Zobrazit trend DeepSeek Harness" }).click();
+    await expect(panel.getByRole("img", { name: "Rychlost výstupu za posledních 5 min · DeepSeek Harness" })).toBeVisible();
     await expect.poll(async () => {
       const scoped = await (await request.get("/api/live-speed/snapshot?source=dsh")).json();
       return scoped.historySource === "dsh" && scoped.history.some((point) => point.measured > 0);
     }).toBe(true);
     expect((await request.get("/api/live-speed/snapshot?source=unknown")).status()).toBe(400);
     const warning = panel.locator(".live-speed__session-row").filter({
-      has: page.getByRole("button", { name: `查看会话 ${sessionId}`, exact: true }),
-    }).getByRole("button", { name: /重复失败.*查看工具回放/ });
+      has: page.getByRole("button", { name: `Zobrazit relaci ${sessionId}`, exact: true }),
+    }).getByRole("button", { name: /Opakované selhání.*zobrazit průběh nástroje/ });
     await expect(warning).toBeInViewport({ ratio: 1 });
     await panel.screenshot({ path: testInfo.outputPath("dsh-live.png") });
 
     const refresh = await request.post("/api/usage-history/refresh", { headers: { "X-Observer-Request": "1" } });
     expect(refresh.status()).toBe(202);
-    await panel.getByRole("button", { name: "查看每日历史" }).click();
-    await expect(page.getByRole("heading", { name: "每日使用历史" })).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "来源", exact: true })).toHaveValue("dsh");
+    await panel.getByRole("button", { name: "Denní historie" }).click();
+    await expect(page.getByRole("heading", { name: "Denní historie využití" })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Zdroj", exact: true })).toHaveValue("dsh");
     await expect.poll(async () => {
       const data = await (await request.get("/api/usage-history?source=dsh")).json();
       return data.days.some((day) => day.peakOutputTokS > 0) && data.totals.output >= 60;
     }, { timeout: 15_000 }).toBe(true);
-    await expect(page.getByRole("columnheader", { name: "实测峰值 tok/s" })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Naměřené maximum tok/s" })).toBeVisible();
 
-    await page.getByRole("navigation", { name: "主导航" }).getByRole("radio", { name: "总览", exact: true }).click();
+    await page.getByRole("navigation", { name: "Hlavní navigace" }).getByRole("radio", { name: "Přehled", exact: true }).click();
     await expect(warning).toBeVisible();
     await warning.click();
-    await expect(page.getByRole("tab", { name: "回放", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", { name: "Přehrání", exact: true })).toHaveAttribute("aria-selected", "true");
     await expect(page.locator(".session-replay-step.is-focused")).toContainText("validate_log");
     await page.goto("/?tab=stream&platform=dsh");
-    await page.getByRole("textbox", { name: "搜索", exact: true }).fill(keyword);
-    await page.getByRole("button", { name: "搜索", exact: true }).click();
+    await page.getByRole("textbox", { name: "Hledat", exact: true }).fill(keyword);
+    await page.getByRole("button", { name: "Hledat", exact: true }).click();
     const hit = page.locator(".event-row__open").filter({ hasText: keyword }).first();
     await expect(hit.locator("mark")).toHaveText(keyword);
     await hit.click();

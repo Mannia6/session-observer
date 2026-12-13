@@ -28,6 +28,10 @@ test("local API rejects foreign origins, oversized bodies and source mutations b
   const request = { method: "POST", url: "/api/sessions/batch-delete", headers: { host: "127.0.0.1:8787", "x-observer-request": "1" } };
   assert.equal(policyError(request, options)[0], 403);
   assert.equal(policyError(request, { ...options, allowSourceMutations: true }), null);
+  for (const url of ["/api/sessions/demo", "/api/sessions/demo?x=1", "/api/sessions/demo/other?x=1"]) {
+    assert.equal(policyError({ ...request, method: "DELETE", url }, options)?.[0], 403, url);
+  }
+  assert.equal(policyError({ ...request, url: "/api/sessions/rename?x=1" }, options)?.[0], 403);
   assert.equal(policyError({ ...request, headers: { ...request.headers, origin: "https://evil.example" } }, options)[0], 403);
   assert.equal(policyError({ ...request, url: "/api/observability/recalculate", headers: { ...request.headers, "content-length": 70000 } }, options)[0], 413);
   assert.equal(policyError({ ...request, method: "GET", url: "/api/sessions" }, { ...options, token: "test-only" })[0], 401);

@@ -7,7 +7,7 @@ export const CHART_COLORS = {
 };
 
 const number = (value) => Math.max(0, Number(value) || 0);
-const usd = (value) => `$${Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 4 })}`;
+const usd = (value) => `${Number(value || 0).toLocaleString("cs-CZ", { maximumFractionDigits: 4 })} USD`;
 
 export function pricedAmount(row) {
   return row.tokens > 0 && !(row.knownTokenTotal > 0) && !(row.estimatedUsd > 0)
@@ -43,7 +43,7 @@ function base({ dark = false, animated = false } = {}) {
       backgroundColor: colors.panel, borderColor: colors.line, borderWidth: 1,
       padding: [10, 12], textStyle: { color: colors.heading, fontSize: 12 },
       axisPointer: { type: "line", lineStyle: { color: colors.text, type: "dashed", opacity: 0.45 } },
-      valueFormatter: (value) => value == null ? "未计价" : formatNumber(value),
+      valueFormatter: (value) => value == null ? "Neoceněno" : formatNumber(value),
     },
   };
 }
@@ -81,12 +81,12 @@ export function activityOptions(data, settings = {}) {
       { ...timeAxis(data, settings.dark), gridIndex: 1 },
     ],
     yAxis: [
-      { ...valueAxis("事件", settings.dark), gridIndex: 0, minInterval: 1 },
+      { ...valueAxis("Události", settings.dark), gridIndex: 0, minInterval: 1 },
       { ...valueAxis("Token", settings.dark), gridIndex: 1 },
     ],
     series: [
       {
-        name: "事件", type: "bar", xAxisIndex: 0, yAxisIndex: 0,
+        name: "Události", type: "bar", xAxisIndex: 0, yAxisIndex: 0,
         data: data.map((row) => number(row.events)), barMaxWidth: 18,
         itemStyle: { color: CHART_COLORS.codex, borderRadius: [3, 3, 0, 0] },
         emphasis: { itemStyle: { color: "#1757c2" } },
@@ -107,7 +107,7 @@ export function trendOptions(data, settings = {}) {
   const points = data.map(platformValues);
   const platformSeries = [
     ...PLATFORM_OPTIONS.map(({ value, label }) => ({ key: value, name: label })),
-    ...(points.some((row) => row.other > 0) ? [{ key: "other", name: "其他 / 未归属" }] : []),
+    ...(points.some((row) => row.other > 0) ? [{ key: "other", name: "Ostatní / nepřiřazeno" }] : []),
   ];
   return {
     ...base(settings),
@@ -118,9 +118,9 @@ export function trendOptions(data, settings = {}) {
     },
     xAxis: timeAxis(data, settings.dark),
     yAxis: { ...valueAxis("", settings.dark, isCost ? usd : formatHumanNumber), splitNumber: 4 },
-    tooltip: { ...base(settings).tooltip, valueFormatter: isCost ? (value) => value == null ? "未计价" : usd(value) : formatNumber },
+    tooltip: { ...base(settings).tooltip, valueFormatter: isCost ? (value) => value == null ? "Neoceněno" : usd(value) : formatNumber },
     series: isCost ? [{
-      id: "cost", name: "成本估算", type: "line", data: data.map(pricedAmount),
+      id: "cost", name: "Odhad nákladů", type: "line", data: data.map(pricedAmount),
       connectNulls: false, smooth: false, symbol: "circle", symbolSize: 5,
       itemStyle: { color: CHART_COLORS.cacheRead }, lineStyle: { width: 2 },
       areaStyle: { opacity: 0.08 },
@@ -137,7 +137,7 @@ export function compositionOptions(rows, settings = {}) {
   return {
     ...common,
     title: {
-      text: formatHumanNumber(settings.total || 0), subtext: "有效 Token", left: "center", top: "37%",
+      text: formatHumanNumber(settings.total || 0), subtext: "Efektivní tokeny", left: "center", top: "37%",
       itemGap: 8,
       textStyle: { color: palette(settings.dark).heading, fontSize: 23, fontWeight: 600 },
       subtextStyle: { color: palette(settings.dark).text, fontSize: 11 },

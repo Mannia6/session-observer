@@ -11,13 +11,17 @@ const dsh = path.join(root, ".dsh", "sessions");
 const archive = path.join(root, ".codex", "archived_sessions");
 const extraCodex = path.join(root, "extra-codex");
 const extraClaude = path.join(root, "extra-claude");
-const locationsFile = path.join(root, "source-locations.json");
+const data = path.join(root, "data");
+const locationsFile = path.join(data, "source-locations.json");
 const repo = path.join(root, "demo-project");
 fs.mkdirSync(codex, { recursive: true });
 fs.mkdirSync(claude, { recursive: true });
 fs.mkdirSync(qwen, { recursive: true });
 fs.mkdirSync(dsh, { recursive: true });
-for (const dir of [archive, extraCodex, extraClaude]) fs.mkdirSync(dir);
+for (const dir of [archive, extraCodex, extraClaude, data]) fs.mkdirSync(dir);
+const authFile = path.join(root, ".codex", "auth.json");
+fs.writeFileSync(authFile, '{"tokens":{"access_token":"synthetic-only"}}\n');
+fs.symlinkSync(authFile, path.join(root, ".codex", "config.toml"));
 fs.writeFileSync(locationsFile, JSON.stringify({ codex: ["default", extraCodex], claude: ["default", extraClaude] }));
 fs.mkdirSync(repo);
 const liveManifest = path.join(os.tmpdir(), `observer-e2e-live-${process.env.PORT || "8878"}.json`);
@@ -51,11 +55,11 @@ const childDir = path.join(claude, "demo-session", "subagents");
 fs.mkdirSync(childDir, { recursive: true });
 fs.writeFileSync(path.join(childDir, "agent-helper.jsonl"), JSON.stringify({ type: "assistant", timestamp: new Date(now - 30000).toISOString(), sessionId: "demo-session", cwd: repo,
   message: { id: "helper-1", model: "claude-sonnet-4-5", content: [{ type: "text", text: "子 Agent 检查完成" }], usage: { input_tokens: 200, output_tokens: 100 } } }) + "\n");
-Object.assign(process.env, { HOST: "127.0.0.1", PORT: process.env.PORT || "8878", CODEX_SESSIONS_DIR: codex, CLAUDE_PROJECTS_DIR: claude,
+Object.assign(process.env, { HOME: root, HOST: "127.0.0.1", PORT: process.env.PORT || "8878", CODEX_SESSIONS_DIR: codex, CLAUDE_PROJECTS_DIR: claude,
   QWEN_PROJECTS_DIR: qwen,
   DSH_SESSIONS_DIR: dsh,
-  CODEX_STATE_DB: path.join(root, "missing.sqlite"), CODEX_SESSION_INDEX: path.join(root, "missing-index.jsonl"),
-  OBSERVER_RUNTIME_DIR: path.join(root, "runtime"), OBSERVER_SESSION_ANNOTATIONS_FILE: path.join(root, "annotations.json"),
-  OBSERVER_DATA_DIR: path.join(root, "data"), OBSERVER_SOURCE_LOCATIONS_FILE: locationsFile, OBSERVER_DIALOGUE_SEARCH: "sqlite" });
+  CODEX_AUTH_FILE: authFile, CODEX_CONFIG_FILE: authFile, CODEX_SESSION_INDEX: authFile, CODEX_STATE_DB: authFile,
+  OBSERVER_DISABLE_CODEX_STATE: "1", OBSERVER_RUNTIME_DIR: path.join(root, "runtime"),
+  OBSERVER_DATA_DIR: data, OBSERVER_DIALOGUE_SEARCH: "sqlite" });
 process.on("exit", () => fs.rmSync(root, { recursive: true, force: true }));
 require("../../server.js");

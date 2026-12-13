@@ -45,11 +45,11 @@ describe("chart lifecycle and accessible values", () => {
     render(<MantineProvider><DataChart kind="trend" metric="cost" label="金额趋势"
       data={[{ label: "11/06", tokens: 1234567, estimatedUsd: 0, knownTokenTotal: 0 }]} /></MantineProvider>);
     act(() => vi.advanceTimersByTime(30));
-    fireEvent.click(screen.getByRole("button", { name: "查看数据明细" }));
-    expect(screen.getByRole("cell", { name: "1,234,567" })).toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: "未计价" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Zobrazit podrobnosti dat" }));
+    expect(screen.getByRole("cell", { name: "1 234 567" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Neoceněno" })).toBeInTheDocument();
     expect(chart.dispose).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole("button", { name: "返回图表" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zpět na graf" }));
     act(() => vi.advanceTimersByTime(30));
     expect(screen.getByRole("img", { name: "金额趋势" })).toBeInTheDocument();
     expect(createChart).toHaveBeenCalledTimes(2);

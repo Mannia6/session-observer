@@ -3,14 +3,30 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RUNTIME_DIR="${ROOT_DIR}/.runtime"
+HOST="${HOST:-127.0.0.1}"
+PORT="${PORT:-8787}"
+SAFE_DEV=0
+SERVER_ARGS=(server.js)
+if [[ "${1:-}" == "--safe-dev" ]]; then
+  shift
+  SAFE_DEV=1
+  HOST=127.0.0.1
+  PORT=8788
+  RUNTIME_DIR="${RUNTIME_DIR}/dev"
+  export OBSERVER_RUNTIME_DIR="${RUNTIME_DIR}"
+  export OBSERVER_DATA_DIR="${RUNTIME_DIR}/data" OBSERVER_DISABLE_CODEX_STATE=1
+  SERVER_ARGS+=(--safe-dev)
+elif [[ "${PORT}" == "8788" || "${OBSERVER_DISABLE_CODEX_STATE:-0}" == "1" ]]; then
+  echo "Pro správu bezpečné vývojové instance použijte ./manage-dev.sh." >&2
+  exit 1
+fi
+
 PID_FILE="${RUNTIME_DIR}/server.pid"
 LOG_FILE="${RUNTIME_DIR}/server.log"
 START_WAIT_SECONDS="${START_WAIT_SECONDS:-10}"
 OBSERVER_NODE_MAX_OLD_SPACE_MB="${OBSERVER_NODE_MAX_OLD_SPACE_MB:-64}"
 OBSERVER_NODE_SEMI_SPACE_MB="${OBSERVER_NODE_SEMI_SPACE_MB:-4}"
 
-HOST="${HOST:-127.0.0.1}"
-PORT="${PORT:-8787}"
 SESSIONS_DIR="${CODEX_SESSIONS_DIR:-${CODEX_HOME:-$HOME/.codex}/sessions}"
 CLAUDE_DIR="${CLAUDE_PROJECTS_DIR:-${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects}"
 
@@ -82,22 +98,18 @@ is_observer_pid() {
   cwd="$(get_process_cwd "${pid}")"
   command="$(ps -p "${pid}" -o command= 2>/dev/null || true)"
 
-  [[ "${cwd}" == "${ROOT_DIR}" ]] && [[ "${command}" == *"node"* ]] && [[ "${command}" == *"server.js"* ]]
+  [[ "${cwd}" == "${ROOT_DIR}" && "${command}" == *"node"* && " ${command} " == *" server.js "* ]] || return 1
+  if [[ "${SAFE_DEV}" == "1" ]]; then
+    [[ " ${command} " == *" --safe-dev "* ]]
+  else
+    [[ " ${command} " != *" --safe-dev "* ]]
+  fi
 }
 
 get_running_pid() {
   local pid
-  if [[ -f "${PID_FILE}" ]]; then
-    pid="$(cat "${PID_FILE}" 2>/dev/null || true)"
-    if is_observer_pid "${pid}"; then
-      printf '%s\n' "${pid}"
-      return 0
-    fi
-  fi
-
   pid="$(find_listener_pid || true)"
   if is_observer_pid "${pid}"; then
-    printf '%s\n' "${pid}" > "${PID_FILE}"
     printf '%s\n' "${pid}"
     return 0
   fi
@@ -143,10 +155,9 @@ wait_for_server() {
 
     local listener_pid
     listener_pid="$(find_listener_pid || true)"
-    if is_observer_pid "${listener_pid}"; then
-      printf '%s\n' "${listener_pid}" > "${PID_FILE}"
+    if [[ "${listener_pid}" == "${pid}" ]] && is_observer_pid "${listener_pid}"; then
       if command -v curl >/dev/null 2>&1; then
-        if curl -fsS --max-time 1 "http://${HOST}:${PORT}/" >/dev/null 2>&1; then
+        if curl -q --noproxy '*' -fsS --max-time 1 "http://${HOST}:${PORT}/" >/dev/null 2>&1; then
           return 0
         fi
       else
@@ -162,12 +173,12 @@ wait_for_server() {
 
 start_detached_server() {
   if command -v python3 >/dev/null 2>&1; then
-    python3 - "${ROOT_DIR}" "${LOG_FILE}" "${HOST}" "${PORT}" "${SESSIONS_DIR}" "${CLAUDE_DIR}" "${OBSERVER_NODE_MAX_OLD_SPACE_MB}" "${OBSERVER_NODE_SEMI_SPACE_MB}" <<'PY'
+    python3 - "${ROOT_DIR}" "${LOG_FILE}" "${HOST}" "${PORT}" "${SESSIONS_DIR}" "${CLAUDE_DIR}" "${OBSERVER_NODE_MAX_OLD_SPACE_MB}" "${OBSERVER_NODE_SEMI_SPACE_MB}" "${SERVER_ARGS[@]}" <<'PY'
 import os
 import subprocess
 import sys
 
-root_dir, log_file, host, port, sessions_dir, claude_dir, max_old_space_mb, semi_space_mb = sys.argv[1:]
+root_dir, log_file, host, port, sessions_dir, claude_dir, max_old_space_mb, semi_space_mb, *server_args = sys.argv[1:]
 env = os.environ.copy()
 env.update({
     "HOST": host,
@@ -184,7 +195,7 @@ with open(log_file, "ab", buffering=0) as log_file_handle, open(os.devnull, "rb"
             f"--max-semi-space-size={semi_space_mb}",
             "--optimize-for-size",
             "--expose-gc",
-            "server.js",
+            *server_args,
         ],
         cwd=root_dir,
         env=env,
@@ -207,36 +218,61 @@ PY
         --max-semi-space-size="${OBSERVER_NODE_SEMI_SPACE_MB}" \
         --optimize-for-size \
         --expose-gc \
-        server.js </dev/null >> "${LOG_FILE}" 2>&1 &
+        "${SERVER_ARGS[@]}" </dev/null >> "${LOG_FILE}" 2>&1 &
     echo $!
   )
 }
 
+# Naplní cache po startu vývojové instance. Požadavky jdou po jednom a záměrně
+# bez --max-time: odpojení klienta ukončí worker a rozpracovaná cache se ztratí.
+# Dobu běhu hlídá server vlastním limitem.
+initialize_data() {
+  [[ "${SAFE_DEV}" == "1" ]] || return 0
+  if ! command -v curl >/dev/null 2>&1; then
+    echo "Upozornění: chybí curl, data nebyla předem načtena." >&2
+    return 0
+  fi
+
+  echo "Načítám data (po studeném startu i několik minut). Nepřerušujte; rozhraní otevřete až po dokončení."
+  local path attempt
+  for path in /api/sessions /api/observability; do
+    for attempt in 1 2 3; do
+      if curl -q --noproxy '*' -fsS -o /dev/null "http://${HOST}:${PORT}${path}"; then
+        echo "  hotovo: ${path}"
+        continue 2
+      fi
+      if [[ "${attempt}" -lt 3 ]]; then sleep 2; fi
+    done
+    echo "Načtení ${path} selhalo. Server běží; zopakujte: ./manage-dev.sh start" >&2
+    return 1
+  done
+  echo "Data jsou připravena."
+}
+
 start_server() {
   ensure_node
-  ensure_frontend_build
-  mkdir -p "${RUNTIME_DIR}"
-
-  if is_running; then
-    local pid
-    pid="$(get_running_pid)"
-    echo "Observer already running (PID ${pid}) at http://${HOST}:${PORT}"
-    return 0
+  if ! command -v lsof >/dev/null 2>&1; then
+    echo "Error: lsof is required to verify the listening Observer process." >&2
+    return 1
   fi
 
   local listener_pid
   listener_pid="$(find_listener_pid || true)"
   if [[ -n "${listener_pid}" ]]; then
     if is_observer_pid "${listener_pid}"; then
+      mkdir -p "${RUNTIME_DIR}"
       printf '%s\n' "${listener_pid}" > "${PID_FILE}"
       echo "Observer already running (PID ${listener_pid}) at http://${HOST}:${PORT}"
-      return 0
+      initialize_data
+      return
     fi
     echo "Port ${PORT} is already in use by PID ${listener_pid}."
     echo "Stop that process or run with a different PORT."
     exit 1
   fi
 
+  ensure_frontend_build
+  mkdir -p "${RUNTIME_DIR}"
   : > "${LOG_FILE}"
   local pid
   pid="$(start_detached_server)"
@@ -244,13 +280,12 @@ start_server() {
     echo "Failed to start observer: no PID returned."
     exit 1
   fi
-  printf '%s\n' "${pid}" > "${PID_FILE}"
-
   if wait_for_server "${pid}"; then
-    pid="$(get_running_pid)"
+    printf '%s\n' "${pid}" > "${PID_FILE}"
     echo "Started observer (PID ${pid})"
     echo "UI: http://${HOST}:${PORT}"
     echo "Sessions: ${SESSIONS_DIR}"
+    initialize_data
   else
     rm -f "${PID_FILE}"
     echo "Failed to start observer. Check logs:"
@@ -272,7 +307,7 @@ stop_server() {
   if kill -0 "${pid}" 2>/dev/null; then
     kill "${pid}" 2>/dev/null || true
     sleep 0.3
-    if kill -0 "${pid}" 2>/dev/null; then
+    if [[ "$(get_running_pid || true)" == "${pid}" ]]; then
       kill -9 "${pid}" 2>/dev/null || true
     fi
     echo "Stopped observer (PID ${pid})"
@@ -297,6 +332,10 @@ status_server() {
 }
 
 open_ui() {
+  if [[ "${SAFE_DEV}" == "1" ]] && ! is_running; then
+    echo "Na portu 8788 nebyla ověřena bezpečná instance Observeru." >&2
+    return 1
+  fi
   local url="http://${HOST}:${PORT}"
   if command -v open >/dev/null 2>&1; then
     open "${url}" >/dev/null 2>&1 || true
@@ -323,7 +362,7 @@ run_foreground() {
       --max-semi-space-size="${OBSERVER_NODE_SEMI_SPACE_MB}" \
       --optimize-for-size \
       --expose-gc \
-      server.js
+      "${SERVER_ARGS[@]}"
 }
 
 cmd="${1:-}"

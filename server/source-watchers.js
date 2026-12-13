@@ -14,7 +14,9 @@ function createSourceWatchers(onChange, { onFileChange, onRecords } = {}) {
   const changed = (reason) => { lastChangeAt = new Date().toISOString(); onChange(reason); };
   function reconcile() {
     try {
-      const targets = new Map([[path.dirname(config.STATE_DB), false]]);
+      const metadataFiles = [config.CODEX_SESSION_INDEX];
+      if (config.STATE_DB) metadataFiles.push(config.STATE_DB, `${config.STATE_DB}-wal`);
+      const targets = new Map(metadataFiles.map((file) => [path.dirname(file), false]));
       for (const root of getNativeLocations()) if (!root.archive) targets.set(root.path, true);
       for (const source of loadCustomSources()) for (const directory of source.directories) targets.set(directory, true);
       for (const [target, recursive] of targets) {
@@ -22,7 +24,7 @@ function createSourceWatchers(onChange, { onFileChange, onRecords } = {}) {
         if (!fs.existsSync(target) || handles.has(target)) continue;
         try {
           const watcher = fs.watch(target, { recursive }, (_event, filename) => {
-            if (!recursive && filename && !/state_.*sqlite|session_index\.jsonl/.test(String(filename))) return;
+            if (!recursive && filename && !metadataFiles.includes(path.join(target, String(filename)))) return;
             if (filename) onFileChange?.(path.join(target, String(filename)));
             changed("watch");
           });
@@ -32,8 +34,11 @@ function createSourceWatchers(onChange, { onFileChange, onRecords } = {}) {
       }
       const records = sourceFiles.listSourceFileRecords();
       onRecords?.(records);
-      const metadata = [config.STATE_DB, `${config.STATE_DB}-wal`, config.CODEX_SESSION_INDEX].map((file) => {
-        try { const stat = fs.statSync(file); return `${file}:${stat.size}:${stat.mtimeMs}`; } catch { return `${file}:missing`; }
+      const metadata = metadataFiles.map((file) => {
+        try {
+          const stat = config.SAFE_MODE ? fs.lstatSync(file) : fs.statSync(file);
+          return `${file}:${stat.size}:${stat.mtimeMs}`;
+        } catch { return `${file}:missing`; }
       });
       const next = records.map((record) => `${record.file}:${record.signature}`).join("|") + metadata.join("|");
       if (signature && signature !== next) changed("reconcile");

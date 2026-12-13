@@ -63,6 +63,8 @@ import { useCodexUsage } from "./hooks/use-codex-usage";
 import { useObservabilityData } from "./hooks/use-observability-data";
 import { useSessionActions } from "./hooks/use-session-actions";
 import { useSessionData } from "./hooks/use-session-data";
+import { useLimits } from "./hooks/use-limits";
+import { LimitsBar } from "./components/limits-bar";
 import { useSourceChangeStream } from "./hooks/use-source-change-stream";
 import { useStreamData } from "./hooks/use-stream-data";
 import { useUrlStateSync } from "./hooks/use-url-state-sync";
@@ -71,16 +73,30 @@ const DATA_SOURCE = "server";
 const EMPTY_LOCAL_EVENTS = [];
 const NAV_ITEMS = [
   { value: "overview", label: "总览", detail: "运行总览", shortcut: "1", symbol: "activity" },
-  { value: "tokens", label: "Token", detail: "用量分析", shortcut: "2", symbol: "barChart" },
-  { value: "stream", label: "事件流", detail: "检索与追踪", shortcut: "3", symbol: "list" },
-  { value: "sessions", label: "会话", detail: "归档与详情", shortcut: "4", symbol: "messageCircle" },
+  { value: "projects", label: "项目", detail: "项目台账", shortcut: "2", symbol: "database" },
+  { value: "tokens", label: "Token", detail: "用量分析", shortcut: "3", symbol: "barChart" },
+  { value: "stream", label: "事件流", detail: "检索与追踪", shortcut: "4", symbol: "list" },
+  { value: "sessions", label: "会话", detail: "归档与详情", shortcut: "5", symbol: "messageCircle" },
+  { value: "efficiency", label: "效率", detail: "代理效率", shortcut: "6", symbol: "cpu" },
 ];
 
 const VIEW_META = {
   overview: { title: "运行总览", description: "今日使用情况与最近活动" },
+  projects: { title: "项目台账", description: "项目、状态与用量" },
   tokens: { title: "用量分析", description: "Token、缓存与成本归因" },
   stream: { title: "事件检索", description: "用户与 Agent 问答记录" },
   sessions: { title: "会话管理", description: "主会话、子 Agent 与完整对话" },
+  efficiency: { title: "代理效率", description: "代理活动、配额与本机负载" },
+};
+
+// Originální texty zůstávají v NAV_ITEMS a VIEW_META pro budoucí jazyky.
+const CS_NAV = {
+  overview: { label: "Přehled", detail: "Provozní přehled", description: "Dnešní využití a poslední aktivita" },
+  projects: { label: "Projekty", detail: "Projekty", description: "Evidence pracovních projektů, jejich stavu a spotřeby" },
+  tokens: { label: "Tokeny", detail: "Analýza využití", description: "Tokeny, cache a náklady" },
+  stream: { label: "Události", detail: "Hledání a sledování", description: "Záznamy uživatele a agenta" },
+  sessions: { label: "Relace", detail: "Archiv a podrobnosti", description: "Hlavní relace, podřízení agenti a konverzace" },
+  efficiency: { label: "Efektivita", detail: "Efektivita agentů", description: "Skutečná práce agentů, kvóty a zatížení notebooku" },
 };
 
 const StreamWorkspace = lazy(() => import("./components/stream-workspace").then((module) => ({
@@ -89,8 +105,17 @@ const StreamWorkspace = lazy(() => import("./components/stream-workspace").then(
 const SessionWorkspace = lazy(() => import("./components/session-workspace").then((module) => ({
   default: module.SessionWorkspace,
 })));
+const ProjectsWorkspace = lazy(() => import("./components/projects-workspace").then((module) => ({
+  default: module.ProjectsWorkspace,
+})));
 const ObservabilityWorkspace = lazy(() => import("./components/observability-workspace").then((module) => ({
   default: module.ObservabilityWorkspace,
+})));
+const EfficiencySummary = lazy(() => import("./components/efficiency/efficiency-summary").then((module) => ({
+  default: module.EfficiencySummary,
+})));
+const EfficiencyWorkspace = lazy(() => import("./components/efficiency/efficiency-workspace").then((module) => ({
+  default: module.EfficiencyWorkspace,
 })));
 const EventDrawer = lazy(() => import("./components/event-drawer").then((module) => ({
   default: module.EventDrawer,
@@ -132,7 +157,7 @@ function buildSessionDetailSeed(target) {
   return {
     ...target,
     sessionId,
-    title: target.displayTitle || target.title || target.sessionTitle || target.fallbackTitle || target.summary || "未命名会话",
+    title: target.displayTitle || target.title || target.sessionTitle || target.fallbackTitle || target.summary || "Nepojmenovaná relace",
     sessionTitle: target.sessionTitle || target.title || target.fallbackTitle || target.summary || "",
     fallbackTitle: target.fallbackTitle || target.title || target.summary || "",
     latest: target.latest || target.time || "",
@@ -239,6 +264,8 @@ export function App() {
     streamFilters,
     notify,
   });
+  const [efficiencyRevision, setEfficiencyRevision] = useState(0);
+  const { limits, loadLimits } = useLimits();
   const streamSearchBusy = dataSource === "server" && loadingEvents && !streamSearchDirty;
   const { sessionsPayload, loadingSessions, loadSessions } = useSessionData({
     dataSource,
@@ -493,7 +520,7 @@ export function App() {
       if (requestId !== sessionDetailRequestId.current) return;
       if (error.name === "AbortError") return null;
       notify({
-        title: "会话详情加载失败",
+        title: "Načtení detailu relace selhalo",
         message: String(error.message || error),
         color: "red",
       });
@@ -505,12 +532,19 @@ export function App() {
 
   async function refreshActiveView(change = {}) {
     const refresh = Boolean(change.reason);
+    loadLimits();
     if (refresh && submittedStreamQuery.trim() && (tab === "stream" || dialogueFocus)) {
       markSourceChanged();
       return true;
     }
+    // The efficiency view polls its own data; the button reloads it by remounting.
+    if (tab === "efficiency") {
+      if (!refresh) setEfficiencyRevision((value) => value + 1);
+      return true;
+    }
+    if (tab === "projects") return (await loadSessions()) !== null;
     if (tab === "overview" || tab === "tokens") {
-      return loadObservability();
+      return loadObservability({ background: refresh });
     }
     if (tab === "sessions") {
       const refreshes = [loadSessions()];
@@ -531,46 +565,48 @@ export function App() {
     enabled: dataSource === "server",
     onChange: refreshActiveView,
   });
-  const currentViewLoading = tab === "stream"
+  const currentViewLoading = tab === "efficiency" ? false : tab === "stream"
     ? loadingEvents
-    : tab === "sessions"
+    : tab === "projects"
+      ? loadingSessions
+      : tab === "sessions"
       ? loadingSessions || sessionDetailLoading
       : loadingObservability;
   const refreshStatus = useMemo(() => {
     const refreshedAt = sourceChangeStream.lastRefreshAt
-      ? new Date(sourceChangeStream.lastRefreshAt).toLocaleTimeString("zh-CN", { hour12: false })
+      ? new Date(sourceChangeStream.lastRefreshAt).toLocaleTimeString("cs-CZ", { hour12: false })
       : "";
     if (currentViewLoading) {
       return {
-        label: "更新中",
+        label: "Aktualizace",
         color: "blue",
         tone: "ondemand",
-        title: "正在读取当前页面的最新数据。",
+        title: "Načítají se aktuální data této stránky.",
       };
     }
     if (sourceChangeStream.pending) {
       return {
-        label: "待更新",
+        label: "Čeká na aktualizaci",
         color: "blue",
         tone: "ondemand",
-        title: "已检测到新数据；页面重新可见后会自动合并更新。",
+        title: "Byla zjištěna nová data; po návratu na stránku se automaticky načtou.",
       };
     }
     if (sourceChangeStream.connected) {
       return {
-        label: "自动更新",
+        label: "Automatická aktualizace",
         color: "teal",
         tone: "live",
         title: refreshedAt
-          ? `已订阅本地文件变化，上次自动更新于 ${refreshedAt}。`
-          : "已订阅本地文件变化，检测到新数据后会自动更新当前页面。",
+          ? `Sledují se místní soubory; poslední automatická aktualizace: ${refreshedAt}.`
+          : "Sledují se místní soubory; při změně se stránka automaticky aktualizuje.",
       };
     }
     return {
-      label: "自动重试",
+      label: "Automatický pokus",
       color: "yellow",
       tone: "pending",
-      title: "实时连接暂不可用；系统会自动重连，并每 30 秒低频校验一次。",
+      title: "Spojení není dostupné; aplikace se automaticky připojí znovu a každých 30 sekund zkontroluje změny.",
     };
   }, [currentViewLoading, sourceChangeStream.connected, sourceChangeStream.lastRefreshAt, sourceChangeStream.pending]);
 
@@ -617,7 +653,7 @@ export function App() {
   });
 
   useEffect(() => {
-    if (dataSource !== "server" || tab !== "sessions") return;
+    if (dataSource !== "server" || (tab !== "sessions" && tab !== "projects")) return;
     loadSessions();
   }, [dataSource, loadSessions, tab]);
 
@@ -717,10 +753,10 @@ export function App() {
     const uniqueIds = buildLowContentSessionIds(sessionGroups, sessionFilters);
     setSelectedSessionIds(uniqueIds);
     notifications.show({
-      title: "已选中低内容会话",
+      title: "Vybrány relace s malým obsahem",
       message: uniqueIds.length
-        ? `已选中 ${formatNumber(uniqueIds.length)} 个原始会话。列表仍按相同标题合并展示。`
-        : "当前筛选下没有符合条件的会话。",
+        ? `Vybráno ${formatNumber(uniqueIds.length)} původních relací. Seznam nadále slučuje stejné názvy.`
+        : "Aktuálnímu filtru neodpovídají žádné relace.",
       color: uniqueIds.length ? "blue" : "gray",
     });
   }
@@ -750,9 +786,9 @@ export function App() {
       matchOffset: target.matchOffset || 0 } : null);
     setSessionDetailSeed(seed);
     setSessionDetailOrder(preferredOrder);
-    setSelectedSessionId(sessionId);
     if (options.closeEventDrawer) setDetailEvent(null);
     startTransition(() => {
+      setSelectedSessionId(sessionId);
       setTab("sessions");
     });
   }
@@ -782,58 +818,58 @@ export function App() {
   const activeStreamFilters = [
     streamFilters.model ? {
       key: "model",
-      label: `模型 ${streamFilters.model}`,
+      label: `Model ${streamFilters.model}`,
       clear: () => setStreamFilters((current) => ({ ...current, model: "" })),
     } : null,
     streamFilters.type ? {
       key: "type",
-      label: `类型 ${streamFilters.type}`,
+      label: `Typ ${streamFilters.type}`,
       clear: () => setStreamFilters((current) => ({ ...current, type: "" })),
     } : null,
     streamFilters.platform ? {
       key: "platform",
-      label: `平台 ${platformLabel(streamFilters.platform)}`,
+      label: `Platforma ${platformLabel(streamFilters.platform)}`,
       clear: () => setStreamFilters((current) => ({ ...current, platform: "" })),
     } : null,
     streamFilters.start ? {
       key: "start",
-      label: `开始 ${streamFilters.start}`,
+      label: `Od ${streamFilters.start}`,
       clear: () => setStreamFilters((current) => ({ ...current, start: "" })),
     } : null,
     streamFilters.end ? {
       key: "end",
-      label: `结束 ${streamFilters.end}`,
+      label: `Do ${streamFilters.end}`,
       clear: () => setStreamFilters((current) => ({ ...current, end: "" })),
     } : null,
     streamFilters.order !== DEFAULT_STREAM_FILTERS.order ? {
       key: "order",
-      label: streamFilters.order === "asc" ? "最早在前" : "最新在前",
+      label: streamFilters.order === "asc" ? "Nejstarší první" : "Nejnovější první",
       clear: () => setStreamFilters((current) => ({ ...current, order: DEFAULT_STREAM_FILTERS.order })),
     } : null,
     quickFilter !== "all" ? {
       key: "quick",
-      label: "高 Token",
+      label: "Vysoký počet tokenů",
       clear: () => setQuickFilter("all"),
     } : null,
     selectedSessionId ? {
       key: "session",
-      label: `会话 ${selectedSessionId.slice(0, 8)}`,
+      label: `Relace ${selectedSessionId.slice(0, 8)}`,
       clear: clearSessionFocus,
     } : null,
   ].filter(Boolean);
   const streamSearchStatus = streamSearchDirty
-    ? "输入已修改，点击搜索后生效"
+    ? "Změny se použijí po stisknutí Hledat"
     : streamSearchBusy
-      ? "正在按当前条件查询事件..."
+      ? "Probíhá hledání podle aktuálních podmínek..."
       : submittedStreamQuery
-        ? `当前搜索：${submittedStreamQuery}`
-        : "输入用户或 Agent 问答关键词后点击搜索";
+        ? `Aktuální hledání: ${submittedStreamQuery}`
+        : "Zadejte hledaný text uživatele nebo agenta a stiskněte Hledat";
 
   async function copySessionId(sessionId) {
     if (!sessionId) return;
     await navigator.clipboard.writeText(sessionId);
     notifications.show({
-      title: "已复制会话 ID",
+      title: "ID relace zkopírováno",
       message: shortMessage(sessionId),
       color: "blue",
     });
@@ -847,7 +883,7 @@ export function App() {
       setSessionComparison(payload);
     } catch (error) {
       notify({
-        title: "会话对比失败",
+        title: "Porovnání relací selhalo",
         message: String(error.message || error),
         color: "red",
       });
@@ -875,14 +911,20 @@ export function App() {
           navbar={{ width: 208, breakpoint: 0 }}
           padding={0}
         >
-          <AppShell.Navbar component="nav" className="product-sidebar" data-testid="instrument-rail" aria-label="主导航">
-            <div className="product-brand" title="Session Observer">
-              <span className="product-brand__symbol"><IconActivity size={22} stroke={2} /></span>
-              <div><strong>Session Observer</strong><span>本地 Agent 工作台</span></div>
+          <AppShell.Navbar component="nav" className="product-sidebar" data-testid="instrument-rail" aria-label="Hlavní navigace">
+            <div className="product-brand" title="AI MONITOR V1.2">
+              <span className="product-brand__symbol">
+                <svg width="24" height="24" viewBox="4 4 24 26" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path stroke="currentColor" d="M6 7h20a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM12 27h8M16 22v5" />
+                  <path stroke="#4ade80" d="M8 15h4l2-4 4 7 2-3h4" />
+                </svg>
+              </span>
+              <div><strong>AI MONITOR V1.2</strong><span>Lokální přehled agentů</span></div>
             </div>
-            <span className="product-nav-caption">工作空间</span>
-            <div className="product-navigation" aria-label="主视图" role="radiogroup">
-              {NAV_ITEMS.map(({ value, label, detail, symbol }) => {
+            <span className="product-nav-caption">Pracovní prostor</span>
+            <div className="product-navigation" aria-label="Hlavní pohledy" role="radiogroup">
+              {NAV_ITEMS.map(({ value, symbol }) => {
+                const { label, detail } = CS_NAV[value];
                 const active = tab === value;
                 return (
                   <AnimatedSymbol key={value} name={symbol} size={26} play={active} render={(events, icon) => <button
@@ -896,7 +938,7 @@ export function App() {
                     onClick={() => setTab(value)}
                   >
                     <span {...icon} />
-                    <span>{value === "overview" || value === "tokens" ? detail : value === "stream" ? "事件检索" : "会话管理"}</span>
+                    <span>{detail}</span>
                     {active ? <span className="product-nav-item__dot" /> : null}
                   </button>} />
                 );
@@ -904,21 +946,22 @@ export function App() {
             </div>
 
             <div className="product-sidebar__utilities">
-              <button type="button" aria-label="打开消息书签" onClick={() => setBookmarksOpen(true)}><IconBookmark size={18} />消息书签</button>
-              <button type="button" onClick={() => setDiagnosticsOpen(true)}><IconActivity size={18} />服务诊断</button>
+              <button type="button" aria-label="Otevřít záložky zpráv" onClick={() => setBookmarksOpen(true)}><IconBookmark size={18} />Záložky zpráv</button>
+              <button type="button" onClick={() => setDiagnosticsOpen(true)}><IconActivity size={18} />Diagnostika služby</button>
             </div>
             <div className="product-local-state" title={refreshStatus.title}>
-              <div><IconStack2 size={17} /><strong>本地数据</strong><span className={`refresh-status-dot is-${refreshStatus.tone}`} /></div>
+              <div><IconStack2 size={17} /><strong>Lokální data</strong><span className={`refresh-status-dot is-${refreshStatus.tone}`} /></div>
               <span>{PLATFORM_OPTIONS.map(({ label }) => label).join(" · ")}</span>
-              <small>{formatNumber(cachedFileCount)} 个文件 · 按需读取</small>
+              <small>{formatNumber(cachedFileCount)} souborů · načítání podle potřeby</small>
             </div>
           </AppShell.Navbar>
 
           <AppShell.Header className="product-topbar">
             <div className="product-topbar__inner">
               <div className="product-breadcrumb">
-                <span>工作空间</span><IconChevronRight size={14} /><strong>{currentView.title}</strong>
+                <span>Pracovní prostor</span><IconChevronRight size={14} /><strong>{CS_NAV[tab]?.detail || currentView.title}</strong>
               </div>
+                <LimitsBar limits={limits} />
                 <Group gap={8} align="center" className="product-topbar__actions" wrap="nowrap">
                   <Badge
                     radius="sm"
@@ -931,8 +974,8 @@ export function App() {
                     {refreshStatus.label}
                   </Badge>
                   <ActionIcon
-                    aria-label="刷新当前视图"
-                    title="立即刷新当前视图"
+                    aria-label="Obnovit aktuální pohled"
+                    title="Ihned obnovit aktuální pohled"
                     radius="sm"
                     variant="subtle"
                     color="blue"
@@ -941,10 +984,10 @@ export function App() {
                   >
                     <RefreshIcon loading={currentViewLoading} />
                   </ActionIcon>
-                  <ActionIcon aria-label="切换主题" title="切换主题" radius="sm" variant="subtle" color="gray" size="lg" onClick={toggleTheme}>
+                  <ActionIcon aria-label="Změnit motiv" title="Změnit motiv" radius="sm" variant="subtle" color="gray" size="lg" onClick={toggleTheme}>
                     {themeMode === "dark" ? <IconSun size={18} /> : <IconMoon size={18} />}
                   </ActionIcon>
-                  <ActionIcon aria-label="打开帮助" title="打开帮助" radius="sm" variant="subtle" color="gray" size="lg" onClick={() => setHelpOpen(true)}>
+                  <ActionIcon aria-label="Otevřít nápovědu" title="Otevřít nápovědu" radius="sm" variant="subtle" color="gray" size="lg" onClick={() => setHelpOpen(true)}>
                     <IconAlertCircle size={18} />
                   </ActionIcon>
                 </Group>
@@ -953,18 +996,19 @@ export function App() {
 
           <AppShell.Main className="product-canvas" data-testid="workspace-canvas" data-workbench-view={tab}>
             <Stack component={ViewTransition} viewKey={tab} gap="md" className="app-main">
+              {capabilities?.codexStateMetadata === "disabled" && <Paper role="status" p="sm">Doplňková metadata z databáze Codexu jsou nedostupná. Názvy a adresáře se načítají ze záznamů a indexu, pokud jsou v nich uvedeny. Dotaz na stav účtu a zjišťování verzí agentů jsou v tomto režimu vypnuté.</Paper>}
               <header className="product-page-heading">
-                <div><Title order={1}>{currentView.title}</Title><Text>{tab === "overview" && overviewPanel === "history" ? "会话活跃日期与历史使用情况" : currentView.description}</Text></div>
-                <span>{new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long", day: "numeric", weekday: "long" }).format(new Date())}</span>
+                <div><Title order={1}>{CS_NAV[tab]?.detail || currentView.title}</Title><Text>{tab === "overview" && overviewPanel === "history" ? "Historie využití a aktivních dnů" : CS_NAV[tab]?.description || currentView.description}</Text></div>
+                <span>{new Intl.DateTimeFormat("cs-CZ", { year: "numeric", month: "long", day: "numeric", weekday: "long" }).format(new Date())}</span>
               </header>
-              {tab === "overview" || tab === "tokens" ? (
-                <Suspense fallback={<WorkspaceFallback label="正在加载可观测视图…" />}>
+              {tab === "overview" || tab === "tokens" ? (<>
+                <Suspense fallback={<WorkspaceFallback label="Načítání přehledu…" />}>
                   {!observabilityPayload.generatedAt ? (
                     observabilityError ? <Paper className="control-shelf product-error-state" role="alert" p="lg">
                       <IconAlertCircle size={24} />
-                      <div><Title order={3}>统计暂不可用</Title><Text>{observabilityError}</Text></div>
-                      <Button variant="default" onClick={loadObservability}>重新加载统计</Button>
-                    </Paper> : <WorkspaceFallback label="正在读取本地统计…" />
+                      <div><Title order={3}>Statistiky nejsou dostupné</Title><Text>{observabilityError}</Text></div>
+                      <Button variant="default" onClick={loadObservability}>Znovu načíst statistiky</Button>
+                    </Paper> : <WorkspaceFallback label="Načítání místních statistik…" />
                   ) : <ObservabilityWorkspace
                     payload={observabilityPayload}
                     view={tab}
@@ -973,8 +1017,8 @@ export function App() {
                     onOpenDay={(day) => changeHistoryDay(day, true)}
                     pendingContent={observabilityPayload.view && observabilityPayload.view !== observabilityView
                       ? observabilityError
-                        ? <Paper role="alert" p="md">{observabilityError} <Button variant="default" onClick={loadObservability}>重新加载统计</Button></Paper>
-                        : <WorkspaceFallback label="正在读取面板数据…" />
+                        ? <Paper role="alert" p="md">{observabilityError} <Button variant="default" onClick={loadObservability}>Znovu načíst statistiky</Button></Paper>
+                        : <WorkspaceFallback label="Načítání dat panelu…" />
                       : null}
                     activeOverview={activeSessionOverview}
                     codexUsagePayload={codexUsagePayload}
@@ -988,9 +1032,20 @@ export function App() {
                     onOpenUsageHistory={() => setTab("tokens")}
                   />}
                 </Suspense>
+                {tab === "overview" && <Suspense fallback={<WorkspaceFallback label="Načítání efektivity agentů…" />}>
+                  <EfficiencySummary limits={limits} onOpenDetail={() => { setTab("efficiency"); window.scrollTo?.(0, 0); }} />
+                </Suspense>}
+              </>) : tab === "efficiency" ? (
+                <Suspense fallback={<WorkspaceFallback label="Načítání efektivity agentů…" />}>
+                  <EfficiencyWorkspace refreshSignal={efficiencyRevision} />
+                </Suspense>
+              ) : tab === "projects" ? (
+                <Suspense fallback={<WorkspaceFallback label="Načítání projektů…" />}>
+                  <ProjectsWorkspace sessions={sessionCatalog} loading={loadingSessions} />
+                </Suspense>
               ) : tab === "stream" ? (
                 <>
-                  <Paper component="section" aria-label="事件查询" className="control-shelf command-deck command-deck--stream" radius="md" p="md">
+                  <Paper component="section" aria-label="Hledání událostí" className="control-shelf command-deck command-deck--stream" radius="md" p="md">
                     <div className="stream-query-grid">
                       <div className="command-deck__modes">
                         <SegmentedControl
@@ -1003,19 +1058,19 @@ export function App() {
                             setQuickFilter("all");
                           }}
                           data={[
-                            { label: "活动", value: "activity" },
-                            { label: "问答", value: "dialogue" },
-                            { label: "工具", value: "tools" },
-                            { label: "用量", value: "usage" },
-                            { label: "原始", value: "raw" },
+                            { label: "Aktivita", value: "activity" },
+                            { label: "Konverzace", value: "dialogue" },
+                            { label: "Nástroje", value: "tools" },
+                            { label: "Využití", value: "usage" },
+                            { label: "Surová data", value: "raw" },
                           ]}
                         />
                       </div>
                       <form className="stream-search-form" onSubmit={submitStreamSearch}>
                         <TextInput
                           ref={searchRef}
-                          label="搜索"
-                          placeholder="用户 / Agent 问答内容"
+                          label="Hledat"
+                          placeholder="Obsah konverzace uživatele / agenta"
                           leftSection={<IconSearch size={16} />}
                           value={streamSearchDraft}
                           onChange={(event) => {
@@ -1034,9 +1089,9 @@ export function App() {
                           disabled={streamSearchBusy}
                           aria-busy={streamSearchBusy}
                         >
-                          {streamSearchBusy ? "搜索中" : "搜索"}
+                          {streamSearchBusy ? "Hledání" : "Hledat"}
                         </Button>
-                        <ActionIcon title="取消检索" aria-label="取消检索" variant="subtle" onClick={cancelEvents}
+                        <ActionIcon title="Zrušit hledání" aria-label="Zrušit hledání" variant="subtle" onClick={cancelEvents}
                           disabled={!loadingEvents} style={{ visibility: loadingEvents ? "visible" : "hidden" }}>
                           <IconX size={16} />
                         </ActionIcon>
@@ -1049,13 +1104,13 @@ export function App() {
                             onClick={clearStreamSearch}
                             disabled={streamSearchBusy}
                           >
-                            清除
+                            Vymazat
                           </Button>
                         ) : null}
                       </form>
                       <Select
-                        label="模型"
-                        placeholder="全部模型"
+                        label="Model"
+                        placeholder="Všechny modely"
                         data={(currentStream.meta.models || []).map((item) => ({ value: item, label: item }))}
                         value={streamFilters.model}
                         onChange={(value) => setStreamFilters((current) => ({ ...current, model: value || "" }))}
@@ -1063,8 +1118,8 @@ export function App() {
                         className="control-field stream-filter-field"
                       />
                       <Select
-                        label="类型"
-                        placeholder="全部类型"
+                        label="Typ"
+                        placeholder="Všechny typy"
                         data={(currentStream.meta.types || []).map((item) => ({ value: item, label: item }))}
                         value={streamFilters.type}
                         onChange={(value) => setStreamFilters((current) => ({ ...current, type: value || "" }))}
@@ -1072,8 +1127,8 @@ export function App() {
                         className="control-field stream-filter-field"
                       />
                       <Select
-                        label="平台"
-                        placeholder="全部平台"
+                        label="Platforma"
+                        placeholder="Všechny platformy"
                         data={PLATFORM_OPTIONS}
                         value={streamFilters.platform}
                         onChange={(value) => setStreamFilters((current) => ({ ...current, platform: value || "" }))}
@@ -1088,7 +1143,7 @@ export function App() {
                         onClick={() => setFiltersOpen(true)}
                         className="stream-query-grid__advanced"
                       >
-                        更多条件
+                        Další podmínky
                       </Button>
                     </div>
                     <Text id="stream-search-status" className="stream-search-form__status" aria-live="polite">
@@ -1096,7 +1151,7 @@ export function App() {
                     </Text>
                     {activeStreamFilters.length ? (
                       <Group gap="xs" className="active-filter-bar">
-                        <Text className="active-filter-bar__label">当前筛选</Text>
+                        <Text className="active-filter-bar__label">Aktuální filtry</Text>
                         {activeStreamFilters.map((filter) => (
                           <Button
                             key={filter.key}
@@ -1122,15 +1177,15 @@ export function App() {
                             setSelectedSessionId("");
                           }}
                         >
-                          清空全部
+                          Vymazat vše
                         </Button>
                       </Group>
                     ) : null}
                   </Paper>
 
-                  <Suspense fallback={<WorkspaceFallback label="正在加载事件流…" />}>
+                  <Suspense fallback={<WorkspaceFallback label="Načítání událostí…" />}>
                     <details className="product-disclosure product-saved-views">
-                    <summary>已保存检索</summary>
+                    <summary>Uložená hledání</summary>
                     <SavedViews filters={{ ...streamFilters, q: streamFilters.query, sessionId: selectedSessionId, mode, quickFilter, view: streamView }} onApply={(value) => {
                       setStreamFilters({ ...DEFAULT_STREAM_FILTERS, ...value, query: value.q || "" });
                       setStreamSearchDraft(value.q || ""); setSelectedSessionId(value.sessionId || "");
@@ -1138,9 +1193,9 @@ export function App() {
                       setStreamView(value.view || (value.mode === "raw" ? "raw" : "activity"));
                     }} />
                     </details>
-                    {searchProgress?.phase === "dialogue-cache" && loadingEvents ? <Text size="xs" role="status">正在准备问答缓存：{searchProgress.completedFiles} / {searchProgress.totalFiles} 文件。已完成的文件会保留，取消后可继续。</Text> : null}
-                    {sourceChanged && submittedStreamQuery ? <Group gap="xs"><Text size="xs">日志有更新，当前保留搜索结果。</Text><Button size="compact-xs" variant="light" onClick={() => loadEvents()} loading={loadingEvents}>更新搜索结果</Button></Group> : null}
-                    {(currentStreamIndex.oversizedLines || currentStreamIndex.incomplete) ? <Text size="xs" c="orange">部分源记录解析失败，当前结果可能不完整；原始日志未修改。</Text> : null}
+                    {searchProgress?.phase === "dialogue-cache" && loadingEvents ? <Text size="xs" role="status">Příprava cache konverzací: {searchProgress.completedFiles} / {searchProgress.totalFiles} souborů. Dokončené soubory zůstanou zachovány; po zrušení lze pokračovat.</Text> : null}
+                    {sourceChanged && submittedStreamQuery ? <Group gap="xs"><Text size="xs">Záznamy se změnily; výsledky hledání zůstávají zachovány.</Text><Button size="compact-xs" variant="light" onClick={() => loadEvents()} loading={loadingEvents}>Aktualizovat výsledky</Button></Group> : null}
+                    {(currentStreamIndex.oversizedLines || currentStreamIndex.incomplete) ? <Text size="xs" c="orange">Některé záznamy se nepodařilo načíst; výsledky mohou být neúplné. Původní záznamy zůstaly beze změny.</Text> : null}
                     <StreamWorkspace
                       scope={streamScope}
                       summary={streamSummary}
@@ -1165,26 +1220,26 @@ export function App() {
               ) : (
                 <>
                   {selectedSessionId && <div className="session-mobile-back">
-                    <Button size="compact-sm" variant="subtle" leftSection={<IconArrowLeft size={16} />} onClick={clearSessionFocus}>返回会话列表</Button>
-                    {sessionFilters.day && <button type="button" onClick={() => changeHistoryDay("")}>{sessionFilters.day} · 查看全部日期</button>}
+                    <Button size="compact-sm" variant="subtle" leftSection={<IconArrowLeft size={16} />} onClick={clearSessionFocus}>Zpět na seznam relací</Button>
+                    {sessionFilters.day && <button type="button" onClick={() => changeHistoryDay("")}>{sessionFilters.day} · Zobrazit všechna data</button>}
                   </div>}
-                  <Paper component="section" aria-label="会话查询" data-has-detail={Boolean(selectedSessionId)} className="control-shelf command-deck command-deck--sessions" radius="md" p="md">
+                  <Paper component="section" aria-label="Hledání relací" data-has-detail={Boolean(selectedSessionId)} className="control-shelf command-deck command-deck--sessions" radius="md" p="md">
                     <div className="session-scope-toolbar">
                       <SegmentedControl
-                        aria-label="会话层级"
+                        aria-label="Úroveň relací"
                         size="xs"
                         value={sessionFilters.agentScope || "main"}
                         onChange={(agentScope) => setSessionFilters((current) => ({ ...current, agentScope }))}
-                        data={[{ value: "main", label: "主会话" }, { value: "all", label: "全部" }, { value: "children", label: "子 Agent" }]}
+                        data={[{ value: "main", label: "Hlavní relace" }, { value: "all", label: "Vše" }, { value: "children", label: "Podřízení agenti" }]}
                       />
                       <Text className="command-deck__summary">
-                        {formatNumber(sessionSections.reduce((sum, section) => sum + section.sessions.reduce((total, session) => total + (session.groupedCount || 1), 0), 0))} 会话
+                        {formatNumber(sessionSections.reduce((sum, section) => sum + section.sessions.reduce((total, session) => total + (session.groupedCount || 1), 0), 0))} relací
                       </Text>
                     </div>
                     <Group wrap="nowrap" align="flex-end" className="session-command-fields session-command-fields--primary">
                       <TextInput
-                        aria-label="搜索会话"
-                        placeholder="会话名 / cwd / session ID"
+                        aria-label="Hledat relace"
+                        placeholder="Název relace / adresář / ID relace"
                         leftSection={<IconSearch size={16} />}
                         value={sessionFilters.query}
                         onChange={(event) => {
@@ -1194,8 +1249,8 @@ export function App() {
                         className="control-field control-field--wide"
                       />
                       <Select
-                        aria-label="会话平台"
-                        placeholder="全部平台"
+                        aria-label="Platforma relace"
+                        placeholder="Všechny platformy"
                         data={PLATFORM_OPTIONS}
                         value={sessionFilters.platform}
                         onChange={(value) => setSessionFilters((current) => ({ ...current, platform: value || "" }))}
@@ -1203,20 +1258,20 @@ export function App() {
                         className="control-field"
                       />
                       <Select
-                        aria-label="分组"
-                        placeholder="分组方式"
+                        aria-label="Seskupení"
+                        placeholder="Způsob seskupení"
                         data={[
-                          { value: "cwd", label: "工作目录" },
-                          { value: "sourceFile", label: "文件位置" },
-                          { value: "platform", label: "平台" },
+                          { value: "cwd", label: "Pracovní adresář" },
+                          { value: "sourceFile", label: "Umístění souboru" },
+                          { value: "platform", label: "Platforma" },
                         ]}
                         value={sessionFilters.groupBy}
                         onChange={(value) => setSessionFilters((current) => ({ ...current, groupBy: value || "cwd" }))}
                         className="control-field"
                       />
                       <label className="session-day-field">
-                        <span>活动日期</span>
-                        <input type="date" aria-label="活动日期" value={sessionFilters.day}
+                        <span>Datum aktivity</span>
+                        <input type="date" aria-label="Datum aktivity" value={sessionFilters.day}
                           onChange={(event) => changeHistoryDay(event.currentTarget.value)} />
                       </label>
                       <Group gap="xs" wrap="nowrap" className="session-query-actions">
@@ -1224,8 +1279,8 @@ export function App() {
                           variant="subtle"
                           radius="sm"
                           color="gray"
-                          aria-label="会话更多条件"
-                          title="会话更多条件"
+                          aria-label="Další podmínky relací"
+                          title="Další podmínky relací"
                           size="lg"
                           onClick={() => setSessionFiltersOpen(true)}
                         >
@@ -1236,8 +1291,8 @@ export function App() {
                             variant="subtle"
                             radius="sm"
                             color="gray"
-                            title="取消会话聚焦"
-                            aria-label={`取消聚焦 ${selectedSessionId.slice(0, 8)}`}
+                            title="Zrušit zaměření relace"
+                            aria-label={`Zrušit zaměření ${selectedSessionId.slice(0, 8)}`}
                             size="lg"
                             onClick={clearSessionFocus}
                           >
@@ -1247,12 +1302,12 @@ export function App() {
                       </Group>
                     </Group>
                     {sessionFilters.day && <div className="session-history-scope">
-                      <span><strong>{sessionFilters.day}</strong> 有记录的会话 · 对话按当天展示</span>
-                      <button type="button" onClick={() => changeHistoryDay("")}>查看全部日期</button>
+                      <span><strong>{sessionFilters.day}</strong> Relace se záznamem · konverzace za vybraný den</span>
+                      <button type="button" onClick={() => changeHistoryDay("")}>Zobrazit všechna data</button>
                     </div>}
                     {selectedSessionIds.length > 0 ? (
                       <div className="session-selection-bar">
-                        <Text>已选择 {formatNumber(selectedSessionIds.length)} 个原始会话</Text>
+                        <Text>Vybráno {formatNumber(selectedSessionIds.length)} původních relací</Text>
                         <Button
                           variant="light"
                           radius="sm"
@@ -1262,17 +1317,18 @@ export function App() {
                           loading={sessionComparisonLoading}
                           disabled={selectedSessionIds.length !== 2}
                         >
-                          对比会话
+                          Porovnat relace
                         </Button>
                         <Button variant="light" radius="sm" color="red" size="xs" onClick={batchDelete} disabled={!canDeleteSelection}>
-                          批量删除
+                          Hromadné odstranění
                         </Button>
                       </div>
                     ) : null}
                   </Paper>
 
-                  <Suspense fallback={<WorkspaceFallback label="正在加载会话列表…" />}>
+                  <Suspense fallback={<WorkspaceFallback label="Načítání seznamu relací…" />}>
                     <SessionWorkspace
+                      projectSessions={sessionCatalog}
                       canMutate={canMutateSessions}
                       activeOverview={sessionFilters.day ? null : activeSessionOverview}
                       historyDay={sessionFilters.day}
@@ -1319,10 +1375,10 @@ export function App() {
           </AppShell.Main>
         </AppShell>
 
-        <Modal opened={filtersOpen} onClose={() => setFiltersOpen(false)} title="高级筛选" centered>
+        <Modal opened={filtersOpen} onClose={() => setFiltersOpen(false)} title="Pokročilé filtry" centered>
           <Stack>
             <TextInput
-              label="开始时间"
+              label="Čas od"
               type="datetime-local"
               value={streamFilters.start}
               onChange={(event) => {
@@ -1331,7 +1387,7 @@ export function App() {
               }}
             />
             <TextInput
-              label="结束时间"
+              label="Čas do"
               type="datetime-local"
               value={streamFilters.end}
               onChange={(event) => {
@@ -1340,16 +1396,16 @@ export function App() {
               }}
             />
             <Select
-              label="排序"
+              label="Řazení"
               data={[
-                { value: "desc", label: "最新在前" },
-                { value: "asc", label: "最早在前" },
+                { value: "desc", label: "Nejnovější první" },
+                { value: "asc", label: "Nejstarší první" },
               ]}
               value={streamFilters.order}
               onChange={(value) => setStreamFilters((current) => ({ ...current, order: value || "desc" }))}
             />
             <TextInput
-              label="高 Token 阈值"
+              label="Práh vysokého počtu tokenů"
               value={tokenThreshold}
               onChange={(event) => setTokenThreshold(event.currentTarget.value)}
             />
@@ -1364,43 +1420,43 @@ export function App() {
                   setTokenThreshold(DEFAULT_TOKEN_THRESHOLD);
                 }}
               >
-                重置
+                Obnovit
               </Button>
-              <Button onClick={() => setFiltersOpen(false)}>完成</Button>
+              <Button onClick={() => setFiltersOpen(false)}>Hotovo</Button>
             </Group>
           </Stack>
         </Modal>
 
-        <Modal opened={sessionFiltersOpen} onClose={() => setSessionFiltersOpen(false)} title="会话高级筛选" centered>
+        <Modal opened={sessionFiltersOpen} onClose={() => setSessionFiltersOpen(false)} title="Pokročilé filtry relací" centered>
           <Stack>
             <Group grow align="flex-start">
               <TextInput
-                label="Token 下限"
-                placeholder="例如 1000"
+                label="Minimum tokenů"
+                placeholder="Např. 1000"
                 value={sessionFilters.tokenMin}
                 onChange={(event) => setSessionFilters((current) => ({ ...current, tokenMin: event.currentTarget.value }))}
               />
               <TextInput
-                label="Token 上限"
-                placeholder="例如 100000"
+                label="Maximum tokenů"
+                placeholder="Např. 100000"
                 value={sessionFilters.tokenMax}
                 onChange={(event) => setSessionFilters((current) => ({ ...current, tokenMax: event.currentTarget.value }))}
               />
             </Group>
             <TextInput
-              label="最大事件数"
-              placeholder="例如 6"
+              label="Maximum událostí"
+              placeholder="Např. 6"
               value={sessionFilters.maxEvents}
               onChange={(event) => setSessionFilters((current) => ({ ...current, maxEvents: event.currentTarget.value }))}
             />
             <Checkbox
-              label="仅显示已命名"
+              label="Pouze pojmenované"
               checked={sessionFilters.namedOnly}
               onChange={(event) => setSessionFilters((current) => ({ ...current, namedOnly: event.currentTarget.checked }))}
             />
             <Divider />
             <Group justify="space-between">
-              <Button variant="subtle" color="gray" onClick={selectLowContentSessions}>选中低内容会话</Button>
+              <Button variant="subtle" color="gray" onClick={selectLowContentSessions}>Vybrat relace s malým obsahem</Button>
               <Group gap="xs">
                 <Button
                   variant="subtle"
@@ -1412,41 +1468,41 @@ export function App() {
                     groupBy: current.groupBy,
                   }))}
                 >
-                  重置条件
+                  Obnovit podmínky
                 </Button>
-                <Button onClick={() => setSessionFiltersOpen(false)}>完成</Button>
+                <Button onClick={() => setSessionFiltersOpen(false)}>Hotovo</Button>
               </Group>
             </Group>
           </Stack>
         </Modal>
 
-        <Modal opened={helpOpen} onClose={() => setHelpOpen(false)} title="快捷键与说明" centered>
+        <Modal opened={helpOpen} onClose={() => setHelpOpen(false)} title="Klávesové zkratky a nápověda" centered>
           <Stack gap="sm">
-            <Text>/ 聚焦搜索</Text>
-            <Text>r 刷新当前视图</Text>
-            <Text>t 切换主题</Text>
-            <Text>m 切换观测 / 原始模式</Text>
+            <Text>/ Zaměřit hledání</Text>
+            <Text>r Obnovit aktuální pohled</Text>
+            <Text>t Změnit motiv</Text>
+            <Text>m Přepnout zobrazení / surový režim</Text>
             <Divider />
-            <Text>事件流打开时会订阅本地文件变化并自动更新；其他页面按需读取摘要数据。刷新按钮只会重新读取当前视图。</Text>
+            <Text>Při otevření událostí se sledují změny místních souborů. Ostatní stránky načítají souhrny podle potřeby. Tlačítko obnovy načte pouze aktuální pohled.</Text>
           </Stack>
         </Modal>
 
-        <Modal opened={Boolean(renameTarget)} onClose={() => setRenameTarget(null)} title="重命名会话" centered>
+        <Modal opened={Boolean(renameTarget)} onClose={() => setRenameTarget(null)} title="Přejmenovat relaci" centered>
           <Stack>
             <TextInput value={renameValue} onChange={(event) => setRenameValue(event.currentTarget.value)} />
             <Group justify="flex-end">
-              <Button variant="subtle" color="gray" onClick={() => setRenameTarget(null)}>取消</Button>
-              <Button onClick={confirmRename}>保存</Button>
+              <Button variant="subtle" color="gray" onClick={() => setRenameTarget(null)}>Zrušit</Button>
+              <Button onClick={confirmRename}>Uložit</Button>
             </Group>
           </Stack>
         </Modal>
 
-        <Modal opened={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} title="确认删除" centered>
+        <Modal opened={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} title="Potvrdit odstranění" centered>
           <Stack>
-            <Text>将删除会话 {deleteTarget?.title || deleteTarget?.sessionTitle || deleteTarget?.fallbackTitle || deleteTarget?.sessionId}，此操作不可撤销。</Text>
+            <Text>Bude odstraněna relace {deleteTarget?.title || deleteTarget?.sessionTitle || deleteTarget?.fallbackTitle || deleteTarget?.sessionId}，Tuto akci nelze vrátit.</Text>
             <Group justify="flex-end">
-              <Button variant="subtle" color="gray" onClick={() => setDeleteTarget(null)}>取消</Button>
-              <Button color="red" onClick={confirmDelete}>删除</Button>
+              <Button variant="subtle" color="gray" onClick={() => setDeleteTarget(null)}>Zrušit</Button>
+              <Button color="red" onClick={confirmDelete}>Odstranit</Button>
             </Group>
           </Stack>
         </Modal>
@@ -1462,7 +1518,7 @@ export function App() {
               onCopy={(event) => {
                 navigator.clipboard.writeText(JSON.stringify(event, null, 2));
                 notifications.show({
-                  title: "已复制 JSON",
+                  title: "JSON zkopírován",
                   message: shortMessage(event.summary || event.callType),
                   color: "blue",
                 });

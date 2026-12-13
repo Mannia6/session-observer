@@ -1,0 +1,40 @@
+/* Agent efficiency: overview section and tab. */
+.eff-summary, .eff-workspace, .eff-workspace__body { display: grid; gap: 12px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.eff-workspace__body.is-stale { opacity: 0.6; }
+.eff-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--line-strong); padding-top: 14px; }
+.eff-section-head h2 { font-size: 18px; }
+.eff-section-head__controls, .eff-card__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.product-shell .eff-card, .product-shell .eff-agent { border: 1px solid var(--line); background: var(--panel); min-width: 0; border-radius: 8px; }
+.eff-card h3, .eff-agent h3 { font-size: 13px; }
+.eff-card__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+.eff-card__empty { min-height: 90px; display: grid; place-items: center; font-size: 12px; color: var(--text-faint); text-align: center; }
+.eff-card details { font-size: 12px; color: var(--text-soft); }
+.eff-card details ul { margin: 6px 0 0; padding-left: 18px; }
+.eff-grid, .eff-agents { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); }
+.eff-agents { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.product-shell .eff-agent { border-top-width: 3px; }
+.product-shell .eff-agent--codex { border-top-color: var(--platform-codex); }
+.product-shell .eff-agent--claude { border-top-color: var(--platform-claude); }
+.eff-agent header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.eff-agent i, .eff-agent-head i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; }
+.eff-agent--codex i { background: var(--platform-codex); }
+.eff-agent--claude i { background: var(--platform-claude); }
+.eff-agent__model { margin: 6px 0; overflow-wrap: anywhere; }
+.eff-agent dl, .eff-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 6px 0; }
+.eff-facts { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+.eff-agent dt, .eff-facts dt { font-size: 11px; color: var(--text-soft); }
+.eff-agent dd, .eff-facts dd { margin: 0; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.eff-filters__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.eff-filters__row + .eff-filters__row { margin-top: 8px; }
+.eff-filters__row .mantine-NativeSelect-root { width: 180px; max-width: 100%; }
+.eff-scroll { overflow: auto; }
+.eff-scroll--tall, .eff-card .eff-scroll:not(.eff-scroll--tall) { max-height: 420px; }
+.eff-card[aria-label="Porovnání agentů"] .eff-scroll { max-height: none; }
+.eff-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.eff-table th, .eff-table td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.eff-table thead th { font-size: 11px; color: var(--text-soft); position: sticky; top: 0; background: var(--panel); }
+.eff-compare tbody th { font-weight: 400; white-space: normal; }
+.eff-compare th small { display: block; font-size: 10px; color: var(--text-faint); }
+.eff-compare td { font-weight: 700; white-space: normal; }
+.eff-compare tr.eff-group th { font-weight: 700; font-size: 11px; text-transform: uppercase; color: var(--text-soft); background: var(--panel-soft); }
+.eff-link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }

@@ -17,7 +17,7 @@ export function eventDialogueRole(callType) {
   return "";
 }
 
-export function readableEventSummary(event, limit = 160) {
+export function readableEventSummary(event, limit = 160, legacyDialoguePrefix = false) {
   const summary = String(event?.summary || event?.content || "").trim();
   const callType = String(event?.callType || "").toLowerCase();
 
@@ -27,22 +27,22 @@ export function readableEventSummary(event, limit = 160) {
   const argsMatch = summary.match(/args=(.+)$/i);
   if (toolMatch) {
     const args = argsMatch ? clipText(argsMatch[1], Math.max(40, limit - 48)) : "";
-    return args ? `调用 ${toolMatch[1]} · ${args}` : `调用 ${toolMatch[1]}`;
+    return args ? `Volání ${toolMatch[1]} · ${args}` : `Volání ${toolMatch[1]}`;
   }
 
   if (callType.includes("tool_result")) {
     const output = readableToolOutput(summary);
-    return output ? `工具返回 · ${clipText(output, limit)}` : "工具返回";
+    return output ? `Výsledek nástroje · ${clipText(output, limit)}` : "Výsledek nástroje";
   }
 
-  if (callType.includes("agent")) return withDialoguePrefix(summary, "助手输出", limit);
-  if (callType.includes("prompt") || callType.includes("user")) return withDialoguePrefix(summary, "用户输入", limit);
+  if (callType.includes("agent")) return withDialoguePrefix(summary, legacyDialoguePrefix ? "助手输出" : "Odpověď agenta", limit);
+  if (callType.includes("prompt") || callType.includes("user")) return withDialoguePrefix(summary, legacyDialoguePrefix ? "用户输入" : "Vstup uživatele", limit);
 
   return clipText(summary, limit) || "-";
 }
 
 export function readableDialogueContent(event, limit = 180) {
-  const summary = readableEventSummary(event, limit);
+  const summary = readableEventSummary(event, limit, true);
   return summary.replace(/^(?:(用户输入|助手输出) ·\s*)+/, "");
 }
 
@@ -52,7 +52,7 @@ function readableToolOutput(summary) {
     ? textMatch[1].replace(/\\n/g, " ").replace(/\\"/g, "\"")
     : summary;
 
-  return readableOutput.replace(/^Wall time:\s*/i, "耗时 ").replace(/\s+/g, " ").trim();
+  return readableOutput.replace(/^Wall time:\s*/i, "Doba ").replace(/\s+/g, " ").trim();
 }
 
 function withDialoguePrefix(summary, prefix, limit) {

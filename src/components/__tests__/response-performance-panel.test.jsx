@@ -14,16 +14,16 @@ test("shows weighted speed, sample coverage and source navigation without callin
   }} />);
   expect(screen.getByText("50.0")).toBeInTheDocument();
   expect(screen.getByText("1 / 2")).toBeInTheDocument();
-  expect(screen.getByText(/日志间隔估算/)).toBeInTheDocument();
-  fireEvent.click(screen.getByText("响应明细"));
-  fireEvent.click(screen.getByRole("button", { name: "查看响应记录 1" }));
+  expect(screen.getByText(/Odhad podle časů v záznamech/)).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Podrobnosti odpovědí"));
+  fireEvent.click(screen.getByRole("button", { name: "Zobrazit záznam odpovědi 1" }));
   expect(onOpenEvent).toHaveBeenCalledWith({ eventId: "event" });
-  expect(screen.getByText("尚未完成")).toBeInTheDocument();
+  expect(screen.getByText("Nedokončeno")).toBeInTheDocument();
 });
 
 test("no measurable response is unavailable, not zero speed", () => {
   render(<ResponsePerformancePanel performance={{ responses: [], measuredResponses: 0, outputTokensPerSecond: null, firstContentP50Ms: null, firstContentSamples: 0 }} />);
-  expect(screen.getByText("暂无可测量的响应")).toBeInTheDocument();
+  expect(screen.getByText("Žádné měřitelné odpovědi")).toBeInTheDocument();
   expect(screen.queryByText("0.0")).not.toBeInTheDocument();
-  expect(screen.queryByText("响应明细")).not.toBeInTheDocument();
+  expect(screen.queryByText("Podrobnosti odpovědí")).not.toBeInTheDocument();
 });

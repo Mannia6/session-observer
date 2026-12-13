@@ -25,9 +25,9 @@ const {
 } = ObserverCore;
 
 const QUICK_FILTER_LABELS = {
-  all: "全部事件",
-  alert: "告警视图",
-  high_token: "高 Token",
+  all: "Všechny události",
+  alert: "Upozornění",
+  high_token: "Vysoký počet tokenů",
 };
 
 const DEFAULT_ACTIVE_SESSION_WINDOW_MS = 30 * 60 * 1000;
@@ -194,7 +194,7 @@ function normalizeSessionForWorkspace(session) {
     title: session?.displayTitle?.trim()
       || session?.sessionTitle?.trim()
       || session?.fallbackTitle?.trim()
-      || "未命名会话",
+      || "Nepojmenovaná relace",
     totalTokens: toFiniteNumber(session?.aggregateToken?.total),
     hasTokenData: sessionHasTokenData(session),
     sourceFiles: mergeUniqueValues(session?.sourceFiles, session?.sourceFile ? [session.sourceFile] : []),
@@ -325,7 +325,7 @@ export function buildStreamSessionRailItems(sessions, separateSessions = false) 
     const title = session.displayTitle?.trim()
       || session.sessionTitle?.trim()
       || session.fallbackTitle?.trim()
-      || "未命名会话";
+      || "Nepojmenovaná relace";
     const key = [
       session.sourceType || "unknown",
       separateSessions || session.isSubagent || session.childSessionCount ? session.sessionId : "",
@@ -746,18 +746,18 @@ export function buildStreamScope({
   mode,
 }) {
   const activeSession = flattenSessions(sessions).find((session) => session?.sessionId === selectedSessionId) || null;
-  const title = activeSession?.displayTitle?.trim()
+  const title = activeSession?.titleSource === "empty" ? "Nepojmenovaná relace" : activeSession?.displayTitle?.trim()
     || activeSession?.sessionTitle?.trim()
     || activeSession?.fallbackTitle?.trim()
-    || "全部会话";
+    || "Všechny relace";
   const scopePlatform = activeSession?.sourceType || platform || "";
 
   return {
     title,
     subtitle: [
-      platformLabel(scopePlatform, "跨平台"),
+      platformLabel(scopePlatform, "Všechny platformy"),
       QUICK_FILTER_LABELS[quickFilter] || QUICK_FILTER_LABELS.all,
-      mode === "raw" ? "原始记录" : "观测事件",
+      mode === "raw" ? "Surové záznamy" : "Sledované události",
     ].join(" · "),
     tags: [query || "", activeSession?.cwd || ""].filter(Boolean),
   };

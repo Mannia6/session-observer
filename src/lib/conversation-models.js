@@ -92,7 +92,7 @@ const TOOL_DISPLAY_CONFIGS = {
     category: "edit",
     inputStyle: "collapsible",
     contentType: "diff",
-    getInputTitle: (input) => fileLabel(input.file_path) || "补丁内容",
+    getInputTitle: (input) => fileLabel(input.file_path) || "Obsah záplaty",
     hideResult: true,
   },
   Grep: {
@@ -103,7 +103,7 @@ const TOOL_DISPLAY_CONFIGS = {
     resultStyle: "collapsible",
     getResultTitle: (result) => {
       const count = result?.numFiles || result?.filenames?.length || 0;
-      return `匹配 ${count} 个文件`;
+      return `Odpovídajících souborů: ${count}`;
     },
   },
   Glob: {
@@ -114,20 +114,20 @@ const TOOL_DISPLAY_CONFIGS = {
     resultStyle: "collapsible",
     getResultTitle: (result) => {
       const count = result?.numFiles || result?.filenames?.length || 0;
-      return `匹配 ${count} 个文件`;
+      return `Odpovídajících souborů: ${count}`;
     },
   },
   TodoWrite: {
     category: "violet",
     inputStyle: "collapsible",
     contentType: "todo",
-    getInputTitle: () => "更新待办清单",
+    getInputTitle: () => "Aktualizovat seznam úkolů",
     hideResult: true,
   },
   TodoRead: {
     category: "violet",
     inputStyle: "one-line",
-    getInputValue: () => "读取待办清单",
+    getInputValue: () => "Načíst seznam úkolů",
     resultStyle: "collapsible",
   },
   Agent: {
@@ -136,8 +136,8 @@ const TOOL_DISPLAY_CONFIGS = {
     contentType: "markdown",
     getInputTitle: (input) => {
       const subagentType = input.subagent_type || "Agent";
-      const description = input.description || "执行子任务";
-      return `Subagent / ${subagentType}: ${description}`;
+      const description = input.description || "Provést podúlohu";
+      return `Podřízený agent / ${subagentType}: ${description}`;
     },
     resultStyle: "collapsible",
   },
@@ -147,21 +147,21 @@ const TOOL_DISPLAY_CONFIGS = {
     contentType: "question",
     getInputTitle: (input) => {
       const count = input.questions?.length || 0;
-      if (count === 1) return input.questions[0]?.header || "问题";
-      return `${count} 个问题`;
+      if (count === 1) return input.questions[0]?.header || "Otázka";
+      return `Počet otázek: ${count}`;
     },
     hideResult: true,
   },
   Default: {
     category: "default",
     inputStyle: "collapsible",
-    getInputTitle: () => "工具参数",
+    getInputTitle: () => "Parametry nástroje",
     resultStyle: "collapsible",
   },
 };
 
 function fileLabel(value) {
-  if (!value) return "file";
+  if (!value) return "soubor";
   const parts = String(value).split(/[\\/]/).filter(Boolean);
   return parts[parts.length - 1] || value;
 }
@@ -202,7 +202,7 @@ export function parseConversationMessageContent(content) {
     .trim();
 
   return {
-    content: request || "已附加图片",
+    content: request || "Obrázek je přiložen",
     attachments,
   };
 }
@@ -291,7 +291,7 @@ function buildToolInputDisplay(event, toolName, config) {
     };
   }
 
-  const title = (config.getInputTitle || (() => "参数"))(input);
+  const title = (config.getInputTitle || (() => "Parametry"))(input);
   const contentType = config.contentType || "json";
 
   if (contentType === "diff") {
@@ -341,7 +341,7 @@ function buildToolResultDisplay(event, toolName, config, isError) {
       : content.split("\n").map((item) => item.trim()).filter(Boolean);
     return {
       type: "file-list",
-      title: (config.getResultTitle || (() => "结果"))({
+      title: (config.getResultTitle || (() => "Výsledek"))({
         filenames,
         numFiles: filenames.length,
       }),
@@ -353,13 +353,13 @@ function buildToolResultDisplay(event, toolName, config, isError) {
   if (looksLikeMarkdownContent(content)) {
     return {
       type: "markdown",
-      title: "工具输出",
+      title: "Výstup nástroje",
       content: content.length > 12000 ? `${content.slice(0, 12000)}...` : content,
     };
   }
   return {
     type: "result",
-    title: "工具输出",
+    title: "Výstup nástroje",
     content: content.length > 2000 ? `${content.slice(0, 2000)}...` : content,
   };
 }

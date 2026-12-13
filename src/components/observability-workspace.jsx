@@ -5,6 +5,7 @@ import { AnimatedSymbol } from "./animated-symbol";
 import { DataChart } from "./data-chart";
 import { LiveSpeedPanel } from "./live-speed-panel";
 import { DailyHistoryPanel } from "./daily-history-panel";
+import { WorkReportPanel } from "./work-report-panel";
 import { CHART_COLORS, platformValues } from "../lib/chart-options";
 import {
   Alert,
@@ -45,28 +46,61 @@ import {
   shortSessionId,
 } from "../lib/formatters";
 
+const OVERVIEW_CS = {
+  "今日会话": "Dnešní relace",
+  "近期会话": "Nedávné relace",
+  "今日对话": "Dnešní konverzace",
+  "今日 Token": "Dnešní tokeny",
+  "缓存覆盖": "Využití cache",
+  "实时监测": "Aktuální přehled",
+  "历史分析": "Historie",
+  "24 小时负载走势": "Aktivita za 24 hodin",
+  "最近活跃的主会话": "Nedávno zaznamenané relace",
+  "服务与数据源": "Služba a zdroje dat",
+  "今日负载": "Dnešní zátěž",
+  "一年会话活跃度": "Aktivita relací za rok",
+  "历史使用分析": "Historie využití",
+};
+
 function tokenLabel(value) {
   return formatHumanNumber(value);
+}
+
+function rangeDisplayLabel(value) {
+  return ({ "当天": "Dnes", "今日": "Dnes", "近 7 天": "Posledních 7 dní", "近 30 天": "Posledních 30 dní" })[value] || value;
+}
+
+function codexUsageError(value) {
+  const suffix = "；当前显示上次结果";
+  const text = String(value || "");
+  const cached = text.endsWith(suffix);
+  const reason = cached ? text.slice(0, -suffix.length) : text;
+  const translated = ({
+    "未找到 Codex 可执行文件，请检查安装位置或 CODEX_BIN 配置": "Spustitelný soubor Codexu nebyl nalezen; zkontrolujte instalaci nebo CODEX_BIN.",
+    "未找到 Codex 可执行文件": "Spustitelný soubor Codexu nebyl nalezen.",
+    "Codex 使用额度查询超时，请检查网络后重试": "Načítání limitů Codexu vypršelo; zkontrolujte síť a zkuste to znovu.",
+    "Codex 使用额度暂时无法读取": "Limity Codexu nyní nelze načíst.",
+  })[reason];
+  return translated ? `${translated}${cached ? " Zobrazuje se předchozí výsledek." : ""}` : text;
 }
 
 function workspacePathParts(value) {
   const path = String(value || "").replace(/\/$/, "");
   const parts = path.split("/").filter(Boolean);
   return {
-    name: parts.at(-1) || path || "未知工作区",
+    name: parts.at(-1) || path || "Neznámý pracovní adresář",
     parent: parts.length > 1 ? `/${parts.slice(0, -1).join("/")}` : "/",
   };
 }
 
 function usdLabel(value) {
   const number = Number(value);
-  if (!Number.isFinite(number) || number <= 0) return "$0";
-  if (number < 1) return `$${number.toFixed(4)}`;
-  return `$${number.toFixed(2)}`;
+  if (!Number.isFinite(number) || number <= 0) return "0 USD";
+  return `${number.toLocaleString("cs-CZ", { minimumFractionDigits: number < 1 ? 4 : 2, maximumFractionDigits: number < 1 ? 4 : 2 })} USD`;
 }
 
 function costAmountLabel(cost, tokenTotal) {
-  if (tokenTotal > 0 && !(cost?.knownTokenTotal > 0) && !(cost?.estimatedUsd > 0)) return "未计价";
+  if (tokenTotal > 0 && !(cost?.knownTokenTotal > 0) && !(cost?.estimatedUsd > 0)) return "Neoceněno";
   return usdLabel(cost?.estimatedUsd);
 }
 
@@ -85,13 +119,13 @@ function percentLabel(value) {
   const number = Number(value);
   if (!Number.isFinite(number)) return "0%";
   if (number >= 10 || Number.isInteger(number)) return `${Math.round(number)}%`;
-  return `${Math.round(number * 10) / 10}%`;
+  return `${(Math.round(number * 10) / 10).toLocaleString("cs-CZ")}%`;
 }
 
 function decimalLabel(value, digits = 1) {
   const number = Number(value);
   if (!Number.isFinite(number)) return "-";
-  return number.toLocaleString("en-US", {
+  return number.toLocaleString("cs-CZ", {
     maximumFractionDigits: digits,
     minimumFractionDigits: digits,
   });
@@ -100,36 +134,36 @@ function decimalLabel(value, digits = 1) {
 function durationLabel(value) {
   const milliseconds = Math.max(0, Number(value) || 0);
   const minutes = Math.round(milliseconds / 60000);
-  if (minutes < 1) return "< 1 分钟";
-  if (minutes < 60) return `${formatNumber(minutes)} 分钟`;
+  if (minutes < 1) return "< 1 min";
+  if (minutes < 60) return `${formatNumber(minutes)} min`;
   const hours = Math.floor(minutes / 60);
   const restMinutes = minutes % 60;
-  if (hours < 24) return restMinutes ? `${hours} 小时 ${restMinutes} 分钟` : `${hours} 小时`;
+  if (hours < 24) return restMinutes ? `${hours} h ${restMinutes} min` : `${hours} h`;
   const days = Math.floor(hours / 24);
   const restHours = hours % 24;
-  return restHours ? `${days} 天 ${restHours} 小时` : `${days} 天`;
+  return restHours ? `${days} d ${restHours} h` : `${days} d`;
 }
 
 function shortDateLabel(value, includeTime = false) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
-  const datePart = `${String(date.getMonth() + 1).padStart(2, "0")}/${String(date.getDate()).padStart(2, "0")}`;
+  const datePart = new Intl.DateTimeFormat("cs-CZ", { day: "numeric", month: "numeric" }).format(date);
   if (!includeTime) return datePart;
   return `${datePart} ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
 function compactChangeLabel(value) {
-  if (value == null || !Number.isFinite(Number(value))) return "暂无基期";
+  if (value == null || !Number.isFinite(Number(value))) return "Chybí srovnávací období";
   const rounded = Math.round(Number(value));
-  if (!rounded) return "持平";
+  if (!rounded) return "Beze změny";
   return `${rounded > 0 ? "+" : ""}${formatNumber(rounded)}%`;
 }
 
 function changeLabel(value) {
-  if (value == null || !Number.isFinite(Number(value))) return "暂无基期";
+  if (value == null || !Number.isFinite(Number(value))) return "Chybí srovnávací období";
   const rounded = Math.round(Number(value));
-  if (!rounded) return "与前 7 天持平";
-  return `${rounded > 0 ? "+" : ""}${formatNumber(rounded)}% 较前 7 天`;
+  if (!rounded) return "Beze změny proti předchozím 7 dnům";
+  return `${rounded > 0 ? "+" : ""}${formatNumber(rounded)}% proti předchozím 7 dnům`;
 }
 
 function changeTone(value) {
@@ -139,7 +173,7 @@ function changeTone(value) {
 
 function perMillionUsdLabel(cost, tokens) {
   const total = finiteToken(tokens);
-  if (!total) return "$0";
+  if (!total) return "0 USD";
   return `${usdLabel((Number(cost) || 0) / (total / 1_000_000))}/M`;
 }
 
@@ -196,19 +230,19 @@ function orderedToolRows(topTools = [], limit = 6) {
 }
 
 function getSourceState(source) {
-  if (!source) return "未连接";
-  if (source.error) return "读取失败";
-  if (!source.exists) return "未发现";
-  return `${formatNumber(source.files)} 文件`;
+  if (!source) return "Nepřipojeno";
+  if (source.error) return "Chyba čtení";
+  if (!source.exists) return "Nenalezeno";
+  return `${formatNumber(source.files)} souborů`;
 }
 
 function formatAgeText(ageMs) {
   const minutes = Math.max(0, Math.round(Number(ageMs || 0) / 60000));
-  if (minutes < 1) return "刚刚";
-  if (minutes < 60) return `${minutes} 分钟前`;
+  if (minutes < 1) return "právě teď";
+  if (minutes < 60) return `před ${minutes} min`;
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return rest ? `${hours} 小时 ${rest} 分钟前` : `${hours} 小时前`;
+  return rest ? `před ${hours} h ${rest} min` : `před ${hours} h`;
 }
 
 function timestampAgeMs(value, anchor) {
@@ -270,8 +304,8 @@ function ChartSummary({ data, valueKey, metricKind = valueKey }) {
   return (
     <div className="mc-chart-kpis">
       <span>{summary.firstLabel}</span>
-      <strong>{formatNumber(summary.activeBuckets)} 活跃点</strong>
-      <span>峰值 {metricLabel(summary.peak, metricKind)}</span>
+      <strong>{formatNumber(summary.activeBuckets)} aktivních bodů</strong>
+      <span>Maximum {metricLabel(summary.peak, metricKind)}</span>
       <span>{summary.lastLabel}</span>
     </div>
   );
@@ -280,7 +314,7 @@ function ChartSummary({ data, valueKey, metricKind = valueKey }) {
 function EmptyChart({ label }) {
   return (
     <div className="mc-chart-empty">
-      <Text>暂无{label}数据</Text>
+      <Text>Žádná data: {label}</Text>
     </div>
   );
 }
@@ -290,15 +324,15 @@ function ActivityPulseChart({ data, testId, height = 260 }) {
   const totalTokens = sumBy(data, (row) => row.tokens);
   const peak = topBy(data, (row) => row.events);
 
-  if (!data.length) return <EmptyChart label="活动" />;
+  if (!data.length) return <div className="mc-chart-empty"><Text>Žádná data o aktivitě</Text></div>;
 
   return (
     <>
-      <DataChart data={data} kind="activity" testId={testId} height={height} label="24 小时事件与 Token 负载图" />
+      <DataChart data={data} kind="activity" testId={testId} height={height} label="Události a tokeny za 24 hodin" />
       <div className="v3-activity-chart__summary">
-        <span><i className="is-events" />24h 事件 <strong>{formatNumber(totalEvents)}</strong></span>
-        <span><i className="is-tokens" />24h Token <strong>{tokenLabel(totalTokens)}</strong></span>
-        <span>峰值时段 <strong>{peak?.label || "-"}</strong></span>
+        <span><i className="is-events" />Události za 24 h <strong>{formatNumber(totalEvents)}</strong></span>
+        <span><i className="is-tokens" />Tokeny za 24 h <strong>{tokenLabel(totalTokens)}</strong></span>
+        <span>Nejvyšší aktivita <strong>{peak?.label || "-"}</strong></span>
       </div>
     </>
   );
@@ -306,48 +340,48 @@ function ActivityPulseChart({ data, testId, height = 260 }) {
 
 const HEATMAP_METRICS = {
   sessions: {
-    shortLabel: "会话",
-    peakLabel: "会话峰值",
-    scaleLabel: "每日会话数",
-    summaryLabel: "次会话",
+    shortLabel: "Relace",
+    peakLabel: "Maximum relací",
+    scaleLabel: "Denní počet relací",
+    summaryLabel: "relací",
     valueKey: "sessions",
   },
   events: {
-    shortLabel: "事件",
-    peakLabel: "事件峰值",
-    scaleLabel: "每日事件数",
-    summaryLabel: "个事件",
+    shortLabel: "Události",
+    peakLabel: "Maximum událostí",
+    scaleLabel: "Denní počet událostí",
+    summaryLabel: "událostí",
     valueKey: "events",
   },
   interactions: {
-    shortLabel: "对话",
-    peakLabel: "对话峰值",
-    scaleLabel: "每日提问与 Agent 消息数",
-    summaryLabel: "条消息",
+    shortLabel: "Konverzace",
+    peakLabel: "Maximum konverzací",
+    scaleLabel: "Denní počet dotazů a zpráv agentů",
+    summaryLabel: "zpráv",
     valueKey: "interactions",
   },
   tokens: {
     shortLabel: "Token",
-    peakLabel: "Token 峰值",
-    scaleLabel: "每日 Token 量",
+    peakLabel: "Maximum tokenů",
+    scaleLabel: "Denní počet tokenů",
     summaryLabel: "Token",
     valueKey: "tokens",
   },
   pressure: {
-    shortLabel: "综合",
-    peakLabel: "综合峰值",
-    scaleLabel: "会话优先的综合热度",
-    summaryLabel: "次会话",
+    shortLabel: "Souhrn",
+    peakLabel: "Souhrnné maximum",
+    scaleLabel: "Souhrnná aktivita se zvýrazněním relací",
+    summaryLabel: "relací",
     valueKey: "pressure",
   },
 };
 
 const HEATMAP_METRIC_OPTIONS = [
-  { label: "会话", value: "sessions" },
-  { label: "对话", value: "interactions" },
-  { label: "事件", value: "events" },
+  { label: "Relace", value: "sessions" },
+  { label: "Konverzace", value: "interactions" },
+  { label: "Události", value: "events" },
   { label: "Token", value: "tokens" },
-  { label: "综合", value: "pressure" },
+  { label: "Souhrn", value: "pressure" },
 ];
 
 function heatmapMetricConfig(metric) {
@@ -394,7 +428,7 @@ function heatmapLevel(day, metric, peaks) {
 function heatmapValueLabel(day, metric, peaks) {
   const value = heatmapMetricRawValue(day, metric);
   if (metric === "tokens") return `${tokenLabel(value)} Token`;
-  if (metric === "pressure") return `${percentLabel(heatmapMetricScore(day, metric, peaks) * 100)} 综合热度`;
+  if (metric === "pressure") return `${percentLabel(heatmapMetricScore(day, metric, peaks) * 100)} souhrnná aktivita`;
   return `${formatNumber(value)} ${heatmapMetricConfig(metric).summaryLabel}`;
 }
 
@@ -406,7 +440,7 @@ function heatmapSummaryLabel(value, metric) {
 function heatmapTopDayDetail(day, metric, peaks) {
   const value = heatmapValueLabel(day, metric, peaks);
   if (metric === "sessions") return value;
-  return `${value} · ${formatNumber(day?.sessions || 0)} 会话`;
+  return `${value} · ${formatNumber(day?.sessions || 0)} relací`;
 }
 
 function DailySessionHeatmapTooltip({ day, metric, peaks }) {
@@ -416,11 +450,11 @@ function DailySessionHeatmapTooltip({ day, metric, peaks }) {
   return (
     <div className="mc-session-heatmap-tooltip">
       <strong>{day?.label || "-"}</strong>
-      <span>颜色依据：{config.shortLabel} · {heatmapValueLabel(day, metric, peaks)}</span>
-      <span>{formatNumber(day?.sessions || 0)} 会话 · {formatNumber(day?.events || 0)} 事件</span>
-      <span>{formatNumber(day?.prompts || 0)} 提问 · {formatNumber(day?.agentMessages || 0)} 回复 · {formatNumber(day?.toolCalls || 0)} 工具调用</span>
+      <span>Barva podle: {config.shortLabel} · {heatmapValueLabel(day, metric, peaks)}</span>
+      <span>{formatNumber(day?.sessions || 0)} relací · {formatNumber(day?.events || 0)} událostí</span>
+      <span>{formatNumber(day?.prompts || 0)} dotazů · {formatNumber(day?.agentMessages || 0)} odpovědí · {formatNumber(day?.toolCalls || 0)} Volání nástrojů</span>
       <span>{tokenLabel(day?.tokens || 0)} Token</span>
-      <em>{workspace?.cwd ? `主要工作区 ${clipText(workspace.cwd, 56)}` : "当天没有会话活动"}</em>
+      <em>{workspace?.cwd ? `Hlavní pracovní adresář ${clipText(workspace.cwd, 56)}` : "V tento den nebyla zaznamenána aktivita relací"}</em>
     </div>
   );
 }
@@ -452,7 +486,7 @@ function buildHeatmapCalendar(days) {
     const firstDay = week.find(Boolean);
     if (!firstDay?.label) return "";
     if (index === 0 && weeks[1]?.find(Boolean)?.label?.slice(0, 2) !== firstDay.label.slice(0, 2)) return "";
-    const month = `${Number(firstDay.label.slice(0, 2))}月`;
+    const month = `${Number(firstDay.label.slice(0, 2))}.`;
     const previousMonth = weeks[index - 1]?.find(Boolean)?.label?.slice(0, 2);
     return index === 0 || previousMonth !== firstDay.label.slice(0, 2) ? month : "";
   });
@@ -498,7 +532,7 @@ function aggregateHeatmapWorkspaces(days) {
   })[0] || null;
 }
 
-const HEATMAP_WEEKDAYS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+const HEATMAP_WEEKDAYS = ["pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota", "neděle"];
 
 function heatmapDayTime(day) {
   const time = new Date(day?.time || day?.date || 0).getTime();
@@ -572,10 +606,10 @@ function DailySessionHeatmap({ data, onOpenDay }) {
   const streaks = heatmapStreaks(days);
 
   if (!days.length) {
-    return <EmptyChart label="会话热力" />;
+    return <EmptyChart label="Aktivita relací" />;
   }
 
-  const weekdayLabels = ["", "一", "", "三", "", "五", ""];
+  const weekdayLabels = ["", "Po", "", "St", "", "Pá", ""];
   const contributionGridColumns = `24px repeat(${Math.max(1, calendar.weeks.length)}, minmax(0, 1fr))`;
 
   return (
@@ -584,13 +618,13 @@ function DailySessionHeatmap({ data, onOpenDay }) {
         <div className="mc-session-heatmap__main">
           <div className="mc-session-heatmap__lead">
             <div className="mc-session-heatmap__lead-copy">
-              <span className="mc-session-heatmap__metric-label">颜色依据：{config.scaleLabel}</span>
+              <span className="mc-session-heatmap__metric-label">Barva podle: {config.scaleLabel}</span>
               <strong>{heatmapSummaryLabel(selectedTotal, metric)}</strong>
-              <em>{formatNumber(activeDays)} 天有活动 · 最近 {recentActiveDay?.label || "-"}</em>
+              <em>{formatNumber(activeDays)} aktivních dnů · naposledy {recentActiveDay?.label || "-"}</em>
             </div>
             <div className="mc-session-heatmap__controls">
               <SegmentedControl
-                aria-label="切换热度图指标"
+                aria-label="Změnit ukazatel grafu aktivity"
                 className="mc-session-heatmap__metric-control"
                 data={HEATMAP_METRIC_OPTIONS}
                 size="xs"
@@ -598,11 +632,11 @@ function DailySessionHeatmap({ data, onOpenDay }) {
                 onChange={setMetric}
               />
               <div className="mc-session-heatmap__legend" aria-hidden="true">
-                <span>低</span>
+                <span>Nízká</span>
                 {[0, 1, 2, 3, 4, 5].map((level) => (
                   <i key={level} className={`is-level-${level}`} />
                 ))}
-                <span>高</span>
+                <span>Vysoká</span>
               </div>
             </div>
           </div>
@@ -622,7 +656,7 @@ function DailySessionHeatmap({ data, onOpenDay }) {
               className="mc-session-heatmap__matrix"
               style={{ gridTemplateColumns: contributionGridColumns }}
               role="grid"
-              aria-label="每日会话使用热力图"
+              aria-label="Denní graf aktivity relací"
               onMouseLeave={() => setTooltip(null)}
               onKeyDown={(event) => {
                 const distance = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 }[event.key];
@@ -659,7 +693,7 @@ function DailySessionHeatmap({ data, onOpenDay }) {
 
                 const level = heatmapLevel(day, metric, peaks);
                 const metricValue = heatmapMetricRawValue(day, metric);
-                const ariaLabel = `${day.label}，颜色依据 ${config.shortLabel} ${heatmapValueLabel(day, metric, peaks)}，${formatNumber(day?.sessions || 0)} 会话，${formatNumber(day?.events || 0)} 事件，${tokenLabel(day?.tokens || 0)} Token`;
+                const ariaLabel = `${day.label}, Barva podle ${config.shortLabel} ${heatmapValueLabel(day, metric, peaks)}, ${formatNumber(day?.sessions || 0)} relací, ${formatNumber(day?.events || 0)} událostí, ${tokenLabel(day?.tokens || 0)} Token`;
 
                 return (
                   <button
@@ -689,10 +723,10 @@ function DailySessionHeatmap({ data, onOpenDay }) {
           </div>
 
           <div className="mc-session-heatmap__top-days">
-            <span>高值日期</span>
+            <span>Dny s nejvyššími hodnotami</span>
             {topDayRows.map((day) => (
               <button type="button" key={day.time || day.label} className="mc-session-heatmap__top-day"
-                disabled={!day.sessions} aria-label={`查看 ${dateKey(day)} 的会话`} onClick={() => onOpenDay?.(dateKey(day))}>
+                disabled={!day.sessions} aria-label={`Zobrazit relace dne ${dateKey(day)}`} onClick={() => onOpenDay?.(dateKey(day))}>
                 <strong>{day.label}</strong>
                 <em>{heatmapTopDayDetail(day, metric, peaks)}</em>
               </button>
@@ -701,12 +735,12 @@ function DailySessionHeatmap({ data, onOpenDay }) {
 
         </div>
 
-        <dl className="product-heatmap-facts" aria-label="会话热度摘要">
-          <div><dt>活跃率</dt><dd>{percentLabel(activeRate)} <span>{formatNumber(activeDays)} / {formatNumber(days.length)} 天</span></dd></div>
-          <div><dt>当前连续</dt><dd>{formatNumber(streaks.current)} 天 <span>最长 {formatNumber(streaks.longest)} 天</span></dd></div>
-          <div><dt>活跃节奏</dt><dd>{peakWeekday?.value ? peakWeekday.label : "-"}</dd></div>
+        <dl className="product-heatmap-facts" aria-label="Souhrn aktivity relací">
+          <div><dt>Podíl aktivních dnů</dt><dd>{percentLabel(activeRate)} <span>{formatNumber(activeDays)} / {formatNumber(days.length)} dnů</span></dd></div>
+          <div><dt>Aktuální řada</dt><dd>{formatNumber(streaks.current)} dnů <span>nejdéle {formatNumber(streaks.longest)} dnů</span></dd></div>
+          <div><dt>Nejaktivnější den v týdnu</dt><dd>{peakWeekday?.value ? peakWeekday.label : "-"}</dd></div>
           <div><dt>{config.peakLabel}</dt><dd>{peakDay?.label || "-"} <span>{heatmapValueLabel(peakDay, metric, peaks)}</span></dd></div>
-          <div title={topWorkspace?.cwd || ""}><dt>主要工作区</dt><dd>{workspacePathParts(topWorkspace?.cwd).name}</dd></div>
+          <div title={topWorkspace?.cwd || ""}><dt>Hlavní pracovní adresář</dt><dd>{workspacePathParts(topWorkspace?.cwd).name}</dd></div>
         </dl>
       </div>
     </div>
@@ -725,66 +759,66 @@ function TokenLedgerPanel({ tokens, tokenCost }) {
   const rows = [
     {
       key: "input",
-      label: "非缓存输入",
+      label: "Vstup mimo cache",
       value: input,
-      meta: "Prompt 与上下文未命中输入",
+      meta: "Vstup dotazu a kontextu nenačtený z cache",
     },
     {
       key: "cacheRead",
-      label: "缓存命中",
+      label: "Čtení z cache",
       value: cacheReadInput,
-      meta: `${percentLabel(percentValue(cacheReadInput, inputSideTotal))} 输入侧覆盖`,
+      meta: `${percentLabel(percentValue(cacheReadInput, inputSideTotal))} pokrytí vstupu`,
     },
     {
       key: "cacheWrite",
-      label: "缓存写入",
+      label: "Zápis do cache",
       value: cacheCreationInput,
-      meta: cacheCreationInput > 0 ? `读写杠杆 ${ratioLabel(cacheReadInput, cacheCreationInput)}` : "无写入记录",
+      meta: cacheCreationInput > 0 ? `Poměr čtení a zápisu ${ratioLabel(cacheReadInput, cacheCreationInput)}` : "Bez záznamu o zápisu",
     },
     {
       key: "output",
-      label: "输出",
+      label: "Výstup",
       value: output,
-      meta: `${percentLabel(percentValue(output, effectiveTotal))} 有效总量`,
+      meta: `${percentLabel(percentValue(output, effectiveTotal))} efektivního celku`,
     },
     {
       key: "reasoning",
-      label: "推理输出",
+      label: "Výstup uvažování",
       value: reasoningOutput,
-      meta: `${percentLabel(percentValue(reasoningOutput, output))} 输出侧`,
+      meta: `${percentLabel(percentValue(reasoningOutput, output))} výstupu`,
       detailOnly: true,
     },
   ];
   const cacheCoverage = percentValue(cacheReadInput, inputSideTotal);
 
   return (
-    <section className="product-token-ledger" aria-label="范围内 Token 构成">
+    <section className="product-token-ledger" aria-label="Složení tokenů ve vybraném rozsahu">
       <div className="product-token-ledger__head">
         <div>
-          <Title order={2}>Token 构成</Title>
-          <Text className="mc-muted-line">推理 Token 已包含在输出中</Text>
+          <Title order={2}>Složení tokenů</Title>
+          <Text className="mc-muted-line">Tokeny uvažování jsou již zahrnuty do výstupu</Text>
         </div>
         <div className="product-token-ledger__headline">
           <div>
-            <span>成本估算</span>
+            <span>Odhad nákladů</span>
             <strong>{costAmountLabel(tokenCost, effectiveTotal)}</strong>
           </div>
           <div>
-            <span>缓存覆盖</span>
+            <span>Využití cache</span>
             <strong>{percentLabel(cacheCoverage)}</strong>
           </div>
         </div>
       </div>
       <div className="product-token-composition">
         <DataChart kind="composition" data={rows} total={effectiveTotal} height={210}
-          testId="token-composition-chart" label={`有效 Token ${formatNumber(effectiveTotal)}，构成明细见右侧表格`} />
+          testId="token-composition-chart" label={`Efektivní tokeny ${formatNumber(effectiveTotal)}, složení je v tabulce vpravo`} />
         <Table className="product-token-composition__table" verticalSpacing="xs" highlightOnHover>
-          <Table.Thead><Table.Tr><Table.Th>构成</Table.Th><Table.Th>Token 数量</Table.Th><Table.Th>统计口径</Table.Th></Table.Tr></Table.Thead>
+          <Table.Thead><Table.Tr><Table.Th>Složení</Table.Th><Table.Th>Počet tokenů</Table.Th><Table.Th>Způsob výpočtu</Table.Th></Table.Tr></Table.Thead>
           <Table.Tbody>{rows.map((row) => (
             <Table.Tr key={row.key} className={row.detailOnly ? "is-subset" : undefined}>
               <Table.Td><span className="product-token-key"><i style={{ background: CHART_COLORS[row.key] }} />{row.label}</span></Table.Td>
               <Table.Td title={formatNumber(row.value)}>{tokenLabel(row.value)}</Table.Td>
-              <Table.Td>{row.detailOnly ? `包含在输出中 · ${row.meta}` : row.meta}</Table.Td>
+              <Table.Td>{row.detailOnly ? `Zahrnuto ve výstupu · ${row.meta}` : row.meta}</Table.Td>
             </Table.Tr>
           ))}</Table.Tbody>
         </Table>
@@ -828,22 +862,22 @@ function OperationalKpiStrip({ rows }) {
 
 function OverviewHealthBand({ runtime, sources, index, generatedAt, health, expanded, onToggle }) {
   const memory = runtime?.memory || {};
-  const sourceRows = PLATFORM_OPTIONS.map(({ value, label }) => ({ label: `${label} 数据`, source: sources?.[value] }));
+  const sourceRows = PLATFORM_OPTIONS.map(({ value, label }) => ({ label, source: sources?.[value] }));
   const dataDelay = timestampAgeMs(health?.lastEventAt, generatedAt);
 
   return (
-    <div className="product-health-line" aria-label="运行健康">
-      <span><strong>进程内存</strong> RSS {formatBytes(memory.rss)}</span>
+    <div className="product-health-line" aria-label="Stav provozu">
+      <span><strong>Paměť procesu</strong> RSS {formatBytes(memory.rss)}</span>
       {sourceRows.map(({ label, source }) => {
         const healthy = sourceIsHealthy(source);
         return (
           <span key={label} className={healthy ? "is-online" : "is-offline"}>
-            <i />{label} · {healthy ? `${formatNumber(source?.files || 0)} 文件` : getSourceState(source)}
+            <i />{label} · {healthy ? `${formatNumber(source?.files || 0)} souborů` : !source ? "nepřipojeno" : source.error ? "chyba čtení" : "nenalezeno"}
           </span>
         );
       })}
-      <span className="product-health-line__freshness">{index?.lastError || `最近事件 ${dataDelay == null ? "未上报" : formatAgeText(dataDelay)}`}</span>
-      <button type="button" aria-expanded={expanded} aria-controls="overview-system-status" onClick={onToggle}>服务状态</button>
+      <span className="product-health-line__freshness">{index?.lastError || `Poslední událost: ${dataDelay == null ? "neznámá" : formatAgeText(dataDelay)}`}</span>
+      <button type="button" aria-expanded={expanded} aria-controls="overview-system-status" onClick={onToggle}>Stav služby</button>
     </div>
   );
 }
@@ -868,10 +902,10 @@ function codexPlanLabel(value) {
 
 function codexWindowLabel(window, fallback) {
   const minutes = Number(window?.windowDurationMinutes);
-  if (minutes === 300) return "5 小时额度";
-  if (minutes === 10_080) return "每周额度";
+  if (minutes === 300) return "Pětihodinový limit";
+  if (minutes === 10_080) return "Týdenní limit";
   if (Number.isFinite(minutes) && minutes > 0 && minutes % 60 === 0) {
-    return `${formatNumber(minutes / 60)} 小时额度`;
+    return `${formatNumber(minutes / 60)} hodinový limit`;
   }
   return fallback;
 }
@@ -893,15 +927,15 @@ function codexResetExpiryWarning(expiresAt, now = Date.now()) {
   if (remainingMs > CODEX_RESET_EXPIRY_WARNING_MS) return null;
   if (remainingMs <= 0) {
     return {
-      label: "缓存中的重置机会已到期",
-      detail: "请重新查询额度",
+      label: "Uložená možnost resetu vypršela",
+      detail: "Znovu načtěte limity",
     };
   }
   const remainingHours = Math.max(1, Math.ceil(remainingMs / (60 * 60 * 1000)));
   return {
     label: remainingHours <= 24
-      ? `${formatNumber(remainingHours)} 小时内到期`
-      : `${formatNumber(Math.ceil(remainingHours / 24))} 天内到期`,
+      ? `Vyprší do ${formatNumber(remainingHours)} h`
+      : `Vyprší do ${formatNumber(Math.ceil(remainingHours / 24))} dní`,
     detail: formatDateTime(expiresAt),
   };
 }
@@ -916,7 +950,7 @@ function CodexQuotaWindow({ window, fallbackLabel }) {
     <div className={`v5-codex-usage__window is-${tone}`}>
       <div className="v5-codex-usage__window-head">
         <span>{codexWindowLabel(window, fallbackLabel)}</span>
-        <strong>剩余 {percentLabel(remaining)}</strong>
+        <strong>Zbývá {percentLabel(remaining)}</strong>
       </div>
       <Progress
         className="codex-quota-progress"
@@ -925,11 +959,11 @@ function CodexQuotaWindow({ window, fallbackLabel }) {
         size={6}
         radius="xl"
         transitionDuration={motionEnabled ? 280 : 0}
-        aria-label={`${codexWindowLabel(window, fallbackLabel)}剩余额度`}
+        aria-label={`${codexWindowLabel(window, fallbackLabel)} zbývající limit`}
       />
       <div className="v5-codex-usage__window-foot">
-        <em>已用 {percentLabel(window.usedPercent)}</em>
-        <span>{window.resetsAt ? `重置 ${formatDateTime(window.resetsAt)}` : "重置时间未提供"}</span>
+        <em>Využito {percentLabel(window.usedPercent)}</em>
+        <span>{window.resetsAt ? `Reset ${formatDateTime(window.resetsAt)}` : "Čas resetu není uveden"}</span>
       </div>
     </div>
   );
@@ -952,14 +986,14 @@ function CodexUsageBand({ usage, codexVersion, onQuery }) {
     ? usage.resetCredits.upcoming.slice(0, 3)
     : [];
   const expiryWarning = codexResetExpiryWarning(upcomingResets[0]?.expiresAt);
-  const actionLabel = ready ? "重新查询 Codex 使用额度" : "查询 Codex 使用额度";
+  const actionLabel = ready ? "Znovu načíst limity Codexu" : "Načíst limity Codexu";
   const displayVersion = usage?.version && usage.version !== "unknown"
     ? usage.version
     : codexVersion;
   const queryState = loading ? "loading" : usage?.error || unavailable ? "error" : ready ? "cached" : "idle";
 
   return (
-    <Paper className={`v5-codex-usage is-${status}`} radius="md" p={0} aria-label="Codex 使用额度" aria-busy={loading}>
+    <Paper className={`v5-codex-usage is-${status}`} radius="md" p={0} aria-label="Limity Codexu" aria-busy={loading}>
       <div className="v5-codex-usage__header">
         <div className="v5-codex-usage__lead">
           <div className="v5-codex-usage__identity">
@@ -967,8 +1001,8 @@ function CodexUsageBand({ usage, codexVersion, onQuery }) {
               <IconGauge size={16} stroke={1.8} />
             </ThemeIcon>
             <div>
-              <span>ACCOUNT LIMITS</span>
-              <strong>Codex 使用额度</strong>
+              <span>LIMITY ÚČTU</span>
+              <strong>Limity Codexu</strong>
             </div>
           </div>
           <div className="v5-codex-usage__lead-meta">
@@ -977,15 +1011,15 @@ function CodexUsageBand({ usage, codexVersion, onQuery }) {
           </div>
         </div>
         <div className="v5-codex-usage__action">
-          <span className={`codex-query-status is-${queryState}`} role="status" aria-label="额度查询状态">
+          <span className={`codex-query-status is-${queryState}`} role="status" aria-label="Stav načítání limitů">
             {loading ? <IconClock size={13} aria-hidden="true" />
               : queryState === "error" ? <IconAlertTriangle size={13} aria-hidden="true" />
                 : ready ? <IconDatabase size={13} aria-hidden="true" /> : <IconClock size={13} aria-hidden="true" />}
-            {loading ? "查询中" : queryState === "error" ? ready ? "上次结果" : "查询失败" : ready ? "已缓存" : "待查询"}
+            {loading ? "Načítání" : queryState === "error" ? ready ? "Předchozí výsledek" : "Načtení selhalo" : ready ? "Uloženo v cache" : "Čeká na načtení"}
           </span>
           <div className="v5-codex-usage__action-meta">
-            <span>{usage?.updatedAt ? `上次刷新 ${formatDateTime(usage.updatedAt)}` : "使用本机时区显示"}</span>
-            {extraLimits.length ? <em>{formatNumber(extraLimits.length)} 个模型额度</em> : null}
+            <span>{usage?.updatedAt ? `Poslední aktualizace ${formatDateTime(usage.updatedAt)}` : "Zobrazeno v místním časovém pásmu"}</span>
+            {extraLimits.length ? <em>{formatNumber(extraLimits.length)} limitů modelů</em> : null}
           </div>
           <Button
             className="interface-query-button"
@@ -998,31 +1032,31 @@ function CodexUsageBand({ usage, codexVersion, onQuery }) {
             aria-label={actionLabel}
             onClick={onQuery}
           >
-            {loading ? "正在查询" : ready || unavailable ? "重新查询" : "查询额度"}
+            {loading ? "Načítání" : ready || unavailable ? "Načíst znovu" : "Načíst limity"}
           </Button>
         </div>
       </div>
 
       {ready && usage?.error ? (
-        <Alert className="codex-query-alert" aria-label="Codex 额度查询失败" color="orange" variant="light" icon={<IconAlertTriangle size={16} />}>
-          {usage.error}
+        <Alert className="codex-query-alert" aria-label="Načtení limitů Codexu selhalo" color="orange" variant="light" icon={<IconAlertTriangle size={16} />}>
+          {codexUsageError(usage.error)}
         </Alert>
       ) : null}
       <div className="v5-codex-usage__body">
         <div className="v5-codex-usage__content" aria-live="polite">
           {ready && primaryLimit ? (
             <div className="v5-codex-usage__windows">
-              <CodexQuotaWindow window={primaryLimit.primary} fallbackLabel="短周期额度" />
-              <CodexQuotaWindow window={primaryLimit.secondary} fallbackLabel="长周期额度" />
+              <CodexQuotaWindow window={primaryLimit.primary} fallbackLabel="Krátkodobý limit" />
+              <CodexQuotaWindow window={primaryLimit.secondary} fallbackLabel="Dlouhodobý limit" />
             </div>
           ) : (
             <div className={`v5-codex-usage__state is-${status}`}>
-              <strong>{loading ? "正在查询账户额度" : unavailable ? "账户额度读取失败" : "尚未查询账户额度"}</strong>
+              <strong>{loading ? "Načítání limitů účtu" : unavailable ? "Načtení limitů účtu selhalo" : "Limity účtu zatím nebyly načteny"}</strong>
               <span>{loading
-                ? "正在连接本机 Codex"
+                ? "Připojování k místnímu Codexu"
                 : unavailable
-                  ? usage?.error || "请稍后重新查询"
-                  : "额度数据仅在手动查询时读取"}</span>
+                  ? codexUsageError(usage?.error) || "Zkuste načtení později"
+                  : "Limity se načítají pouze na vyžádání"}</span>
               {loading ? <div className="codex-query-skeleton" aria-hidden="true">
                 <MotionSkeleton height={7} width="100%" />
                 <MotionSkeleton height={7} width="60%" />
@@ -1034,8 +1068,8 @@ function CodexUsageBand({ usage, codexVersion, onQuery }) {
         <div className="v5-codex-usage__aside">
           <div className="v5-codex-usage__credit">
             <div className="v5-codex-usage__credit-head">
-              <span>额度重置</span>
-              <strong>{hasResetCount ? `可用 ${formatNumber(resetCount)} 次` : ready ? "未提供" : "待查询"}</strong>
+              <span>Reset limitu</span>
+              <strong>{hasResetCount ? `Dostupných resetů: ${formatNumber(resetCount)}` : ready ? "Není uvedeno" : "Čeká na načtení"}</strong>
             </div>
             {ready && expiryWarning ? (
               <div className="v5-codex-usage__expiry-alert" role="alert">
@@ -1046,7 +1080,7 @@ function CodexUsageBand({ usage, codexVersion, onQuery }) {
             ) : null}
             {ready ? (
               <div className="v5-codex-usage__expirations">
-                <span>最近三次到期</span>
+                <span>Nejbližší tři vypršení</span>
                 {upcomingResets.length ? (
                   <ol>
                     {upcomingResets.map((credit, index) => (
@@ -1057,7 +1091,7 @@ function CodexUsageBand({ usage, codexVersion, onQuery }) {
                     ))}
                   </ol>
                 ) : (
-                  <p>到期时间暂未提供</p>
+                  <p>Čas vypršení není dostupný</p>
                 )}
               </div>
             ) : null}
@@ -1074,29 +1108,29 @@ function TokenEfficiencyStrip({ tokens, tokenCost, sessionsTotal }) {
   const estimatedUsd = finiteToken(tokenCost?.estimatedUsd);
   const rows = [
     {
-      label: "每会话 Token",
+      label: "Tokeny na relaci",
       value: tokenLabel(effectiveTotal / sessionCount),
-      meta: `${formatNumber(sessionsTotal || 0)} 个会话均摊`,
+      meta: `${formatNumber(sessionsTotal || 0)} relací v průměru`,
     },
     {
-      label: "每会话成本",
+      label: "Náklady na relaci",
       value: costAmountLabel({ ...tokenCost, estimatedUsd: estimatedUsd / sessionCount }, effectiveTotal),
-      meta: "按已计价模型估算",
+      meta: "Odhad podle oceněných modelů",
     },
     {
-      label: "百万 Token 成本",
-      value: costAmountLabel(tokenCost, effectiveTotal) === "未计价" ? "未计价" : perMillionUsdLabel(estimatedUsd, tokenCost?.knownTokenTotal || effectiveTotal),
-      meta: `${tokenLabel(tokenCost?.knownTokenTotal || 0)} 已覆盖`,
+      label: "Náklady na milion tokenů",
+      value: costAmountLabel(tokenCost, effectiveTotal) === "Neoceněno" ? "Neoceněno" : perMillionUsdLabel(estimatedUsd, tokenCost?.knownTokenTotal || effectiveTotal),
+      meta: `${tokenLabel(tokenCost?.knownTokenTotal || 0)} pokryto`,
     },
     {
-      label: "缓存读写杠杆",
+      label: "Poměr čtení a zápisu cache",
       value: ratioLabel(cacheReadToken(tokens), cacheCreationToken(tokens)),
-      meta: `${tokenLabel(cacheReadToken(tokens))} 读取 / ${tokenLabel(cacheCreationToken(tokens))} 写入`,
+      meta: `${tokenLabel(cacheReadToken(tokens))} čtení / ${tokenLabel(cacheCreationToken(tokens))} zápis`,
     },
   ];
 
   return (
-    <section className="product-token-efficiency" aria-label="Token 效率指标">
+    <section className="product-token-efficiency" aria-label="Ukazatele efektivity tokenů">
       {rows.map((row) => (
         <div key={row.label}>
           <span>{row.label}</span>
@@ -1111,37 +1145,37 @@ function TokenEfficiencyStrip({ tokens, tokenCost, sessionsTotal }) {
 function TokenRangeToolbar({ range, value, onChange, onRecalculate, recalculating = false }) {
   const cachedHistoricalDays = finiteToken(range?.history?.cachedHistoricalDays);
   const cacheText = cachedHistoricalDays > 0
-    ? `历史 ${formatNumber(cachedHistoricalDays)} 天直接读取缓存，今天增量更新`
-    : "今天数据按追加内容增量更新";
+    ? `Historie za ${formatNumber(cachedHistoricalDays)} dní z cache, dnešek se průběžně aktualizuje`
+    : "Dnešní data se průběžně doplňují podle nových záznamů";
   const lastRecalculatedAt = range?.cache?.lastRecalculatedAt || "";
   const dateRange = range?.days === 1
     ? `${shortDateLabel(range?.startAt)} 00:00 - ${shortDateLabel(range?.endAt, true)}`
     : `${shortDateLabel(range?.startAt)} - ${shortDateLabel(range?.endAt)}`;
 
   return (
-    <section className="product-token-range" aria-label="Token 数据范围">
+    <section className="product-token-range" aria-label="Rozsah tokenových dat">
       <SegmentedControl
         className="v5-token-range__control"
         size="sm"
         radius="sm"
         value={value}
         onChange={onChange}
-        aria-label="Token 数据范围"
+        aria-label="Rozsah tokenových dat"
         data={[
-          { label: "当天", value: "today" },
-          { label: "近 7 天", value: "week" },
-          { label: "近 30 天", value: "month" },
+          { label: "Dnes", value: "today" },
+          { label: "Posledních 7 dní", value: "week" },
+          { label: "Posledních 30 dní", value: "month" },
         ]}
       />
       <div className="product-token-range__scope">
         <span>{dateRange}</span>
-        <strong>{formatNumber(range?.health?.sessionsTotal || 0)} 会话 · {formatNumber(range?.health?.activeDays || 0)} 个活跃日</strong>
+        <strong>{formatNumber(range?.health?.sessionsTotal || 0)} relací · {formatNumber(range?.health?.activeDays || 0)} aktivních dnů</strong>
       </div>
       <div className="product-token-range__cache">
-        <Tooltip label={`${cacheText}。${lastRecalculatedAt ? `上次完整重算 ${formatDateTime(lastRecalculatedAt)}` : "尚未手动完整重算"}`}>
-          <span tabIndex={0}>{cachedHistoricalDays ? `${formatNumber(cachedHistoricalDays)} 天历史缓存` : "今日增量更新"}</span>
+        <Tooltip label={`${cacheText}. ${lastRecalculatedAt ? `Poslední úplný přepočet ${formatDateTime(lastRecalculatedAt)}` : "Úplný přepočet zatím nebyl ručně spuštěn"}`}>
+          <span tabIndex={0}>{cachedHistoricalDays ? `${formatNumber(cachedHistoricalDays)} dnů historie v cache` : "Dnešní průběžná aktualizace"}</span>
         </Tooltip>
-        <Tooltip label="清空历史汇总缓存，并使用当前解析逻辑重新扫描全部会话文件" position="bottom-end">
+        <Tooltip label="Vymazat cache historických souhrnů a znovu načíst všechny soubory relací aktuálním parserem" position="bottom-end">
           <Button
             size="xs"
             radius="sm"
@@ -1151,7 +1185,7 @@ function TokenRangeToolbar({ range, value, onChange, onRecalculate, recalculatin
             disabled={!onRecalculate}
             onClick={onRecalculate}
           >
-            {recalculating ? "重新计算中" : "重新计算"}
+            {recalculating ? "Přepočítávání" : "Přepočítat"}
           </Button>
         </Tooltip>
       </div>
@@ -1173,39 +1207,39 @@ function UsageStatisticsBoard({ stats, onOpenSessionDetail }) {
     <Paper className="mc-panel v4-usage-board" radius="md" p={0}>
       <div className="v4-usage-board__header">
         <div>
-          <Text className="mc-eyebrow">USAGE PROFILE</Text>
-          <Title order={3}>使用统计</Title>
+          <Text className="mc-eyebrow">PROFIL VYUŽITÍ</Text>
+          <Title order={3}>Statistiky využití</Title>
         </div>
-        <Text>提问、Agent 消息、工具调用与会话节奏</Text>
+        <Text>Dotazy, zprávy agentů, volání nástrojů a průběh relací</Text>
       </div>
       <div className="v4-usage-board__grid">
         <section className="v4-usage-section v4-usage-section--interactions">
-          <span className="v4-usage-section__label">交互结构</span>
+          <span className="v4-usage-section__label">Složení interakcí</span>
           <div className="v4-usage-section__hero">
             <strong>{formatNumber(interactions.prompts || 0)}</strong>
-            <span>累计提问</span>
-            <em>今日 {formatNumber(today.prompts || 0)}</em>
+            <span>Dotazy celkem</span>
+            <em>Dnes {formatNumber(today.prompts || 0)}</em>
           </div>
           <dl>
-            <div><dt>Agent 消息</dt><dd>{formatNumber(interactions.agentMessages || 0)}</dd></div>
-            <div><dt>工具调用</dt><dd>{formatNumber(interactions.toolCalls || 0)}</dd></div>
-            <div><dt>消息 / 提问</dt><dd>{decimalLabel(interactions.repliesPerPrompt || 0, 1)}</dd></div>
-            <div><dt>工具 / 提问</dt><dd>{decimalLabel(interactions.toolCallsPerPrompt || 0, 1)}</dd></div>
+            <div><dt>Zprávy agentů</dt><dd>{formatNumber(interactions.agentMessages || 0)}</dd></div>
+            <div><dt>Volání nástrojů</dt><dd>{formatNumber(interactions.toolCalls || 0)}</dd></div>
+            <div><dt>Zprávy / dotaz</dt><dd>{decimalLabel(interactions.repliesPerPrompt || 0, 1)}</dd></div>
+            <div><dt>Nástroje / dotaz</dt><dd>{decimalLabel(interactions.toolCallsPerPrompt || 0, 1)}</dd></div>
           </dl>
         </section>
 
         <section className="v4-usage-section v4-usage-section--sessions">
-          <span className="v4-usage-section__label">会话效率</span>
+          <span className="v4-usage-section__label">Efektivita relací</span>
           <div className="v4-usage-section__hero">
             <strong>{durationLabel(sessions.medianDurationMs)}</strong>
-            <span>中位会话跨度</span>
-            <em>{formatNumber(sessions.measuredDurationSessions || 0)} 个可测会话</em>
+            <span>Medián délky relace</span>
+            <em>{formatNumber(sessions.measuredDurationSessions || 0)} měřitelných relací</em>
           </div>
           <dl>
-            <div><dt>平均跨度</dt><dd>{durationLabel(sessions.averageDurationMs)}</dd></div>
-            <div><dt>提问 / 会话</dt><dd>{decimalLabel(sessions.averagePrompts || 0, 1)}</dd></div>
-            <div><dt>工具 / 会话</dt><dd>{decimalLabel(sessions.averageToolCalls || 0, 1)}</dd></div>
-            <div><dt>Token / 提问</dt><dd>{tokenLabel(interactions.tokensPerPrompt || 0)}</dd></div>
+            <div><dt>Průměrná délka</dt><dd>{durationLabel(sessions.averageDurationMs)}</dd></div>
+            <div><dt>Dotazy / relaci</dt><dd>{decimalLabel(sessions.averagePrompts || 0, 1)}</dd></div>
+            <div><dt>Nástroje / relaci</dt><dd>{decimalLabel(sessions.averageToolCalls || 0, 1)}</dd></div>
+            <div><dt>Tokeny / dotaz</dt><dd>{tokenLabel(interactions.tokensPerPrompt || 0)}</dd></div>
           </dl>
           {longest ? (
             <button
@@ -1214,7 +1248,7 @@ function UsageStatisticsBoard({ stats, onOpenSessionDetail }) {
               onClick={() => onOpenSessionDetail?.(longest)}
               disabled={!onOpenSessionDetail}
             >
-              <span>最长会话</span>
+              <span>Nejdelší relace</span>
               <strong>{clipText(longest.title || longest.sessionId, 42)}</strong>
               <em>{durationLabel(longest.durationMs)}</em>
             </button>
@@ -1222,47 +1256,47 @@ function UsageStatisticsBoard({ stats, onOpenSessionDetail }) {
         </section>
 
         <section className="v4-usage-section v4-usage-section--cadence">
-          <span className="v4-usage-section__label">近 7 天节奏</span>
+          <span className="v4-usage-section__label">Průběh za posledních 7 dní</span>
           <div className="v4-usage-section__hero">
             <strong>{formatNumber(recent7.sessions || 0)}</strong>
-            <span>使用会话</span>
-            <em>{formatNumber(cadence.activeDays7 || 0)} / 7 天有活动</em>
+            <span>Použité relace</span>
+            <em>{formatNumber(cadence.activeDays7 || 0)} / 7 aktivních dnů</em>
           </div>
           <div className="v4-change-list">
             <div className={`is-${changeTone(cadence.sessionChangePercent)}`}>
-              <span>会话</span><strong>{changeLabel(cadence.sessionChangePercent)}</strong>
+              <span>Relace</span><strong>{changeLabel(cadence.sessionChangePercent)}</strong>
             </div>
             <div className={`is-${changeTone(cadence.interactionChangePercent)}`}>
-              <span>对话</span><strong>{changeLabel(cadence.interactionChangePercent)}</strong>
+              <span>Konverzace</span><strong>{changeLabel(cadence.interactionChangePercent)}</strong>
             </div>
             <div className={`is-${changeTone(cadence.tokenChangePercent)}`}>
               <span>Token</span><strong>{changeLabel(cadence.tokenChangePercent)}</strong>
             </div>
           </div>
           <div className="v4-usage-section__foot">
-            <span>高峰时段</span>
+            <span>Nejaktivnější hodina</span>
             <strong>{cadence.busiestHour?.label || "-"}</strong>
-            <em>{formatNumber(cadence.busiestHour?.interactions || 0)} 条对话消息</em>
+            <em>{formatNumber(cadence.busiestHour?.interactions || 0)} zpráv konverzace</em>
           </div>
         </section>
 
         <section className="v4-usage-section v4-usage-section--window">
-          <span className="v4-usage-section__label">最近 5 小时</span>
+          <span className="v4-usage-section__label">Posledních 5 hodin</span>
           <div className="v4-usage-section__hero">
             <strong>{tokenLabel(fiveHours.tokens || 0)}</strong>
-            <span>Token 消耗</span>
-            <em>{formatNumber(fiveHours.sessions || 0)} 个会话</em>
+            <span>Spotřeba tokenů</span>
+            <em>{formatNumber(fiveHours.sessions || 0)} relací</em>
           </div>
           <dl>
-            <div><dt>对话消息</dt><dd>{formatNumber(fiveHours.interactions || 0)}</dd></div>
-            <div><dt>提问</dt><dd>{formatNumber(fiveHours.prompts || 0)}</dd></div>
-            <div><dt>工具调用</dt><dd>{formatNumber(fiveHours.toolCalls || 0)}</dd></div>
-            <div><dt>事件</dt><dd>{formatNumber(fiveHours.events || 0)}</dd></div>
+            <div><dt>Zprávy konverzace</dt><dd>{formatNumber(fiveHours.interactions || 0)}</dd></div>
+            <div><dt>Dotazy</dt><dd>{formatNumber(fiveHours.prompts || 0)}</dd></div>
+            <div><dt>Volání nástrojů</dt><dd>{formatNumber(fiveHours.toolCalls || 0)}</dd></div>
+            <div><dt>Události</dt><dd>{formatNumber(fiveHours.events || 0)}</dd></div>
           </dl>
           <div className="v4-usage-section__foot">
-            <span>30 天活跃</span>
-            <strong>{formatNumber(cadence.activeDays30 || 0)} 天</strong>
-            <em>{formatNumber(recent7.interactions || 0)} 条近 7 天消息</em>
+            <span>Aktivita za 30 dní</span>
+            <strong>{formatNumber(cadence.activeDays30 || 0)} dní</strong>
+            <em>{formatNumber(recent7.interactions || 0)} zpráv za posledních 7 dní</em>
           </div>
         </section>
       </div>
@@ -1278,7 +1312,7 @@ function TokenWorkspacePanel({ tokens }) {
   const peak = Math.max(1, ...rows.map((row) => finiteToken(row.total)));
 
   if (!rows.length) {
-    return <Text className="mc-muted-line">暂无工作区 Token 数据。</Text>;
+    return <Text className="mc-muted-line">Žádná data o tokenech pracovních adresářů.</Text>;
   }
 
   return (
@@ -1286,15 +1320,15 @@ function TokenWorkspacePanel({ tokens }) {
       <MetricTiles
         rows={[
           {
-            label: "Top 工作区",
+            label: "Hlavní pracovní adresář",
             value: percentLabel(percentValue(top?.total, total)),
             meta: `${clipText(top?.cwd || "-", 36)} · ${costAmountLabel(top, top?.total)}`,
             tone: "primary",
           },
           {
-            label: "Top 6 覆盖",
+            label: "Pokrytí prvních šesti",
             value: percentLabel(percentValue(topRowsTotal, total)),
-            meta: `${formatNumber(rows.length)} 个工作区`,
+            meta: `${formatNumber(rows.length)} pracovních adresářů`,
             tone: "success",
           },
         ]}
@@ -1302,8 +1336,8 @@ function TokenWorkspacePanel({ tokens }) {
       <div className="mc-attribution-table">
         <div className="mc-attribution-table__head" aria-hidden="true">
           <span>#</span>
-          <span>工作区</span>
-          <span>Token 规模</span>
+          <span>Pracovní adresář</span>
+          <span>Počet tokenů</span>
         </div>
         {rows.map((row, index) => {
           const path = workspacePathParts(row.cwd);
@@ -1344,9 +1378,9 @@ function ModelCostMatrixPanel({ tokens, tokenCost }) {
   return (
     <div className="mc-model-cost-matrix">
       <div className="mc-model-cost-matrix__head" aria-hidden="true">
-        <span>模型</span>
-        <span>Token / 成本</span>
-        <span>单位成本</span>
+        <span>Model</span>
+        <span>Tokeny / náklady</span>
+        <span>Jednotkové náklady</span>
       </div>
       {rows.map((row) => (
         <div key={row.key} className="mc-model-cost-row">
@@ -1376,6 +1410,7 @@ function ToolReliabilityPanel({ tools, sessionsTotal }) {
     files: "#47b5a8",
     other: "var(--text-faint)",
   };
+  const categoryLabels = { terminal: "Terminál", browser: "Prohlížeč", code: "Úpravy kódu", search: "Hledání", files: "Čtení souborů", other: "Ostatní nástroje" };
   const orphanResults = (tools?.topTools || []).filter((tool) => !Number(tool.calls || 0) && Number(tool.results || 0));
   const namedCallTotal = sumBy(rows, (row) => row.calls);
   const topToolShare = percentValue(rows[0]?.calls, namedCallTotal || tools?.totalCalls);
@@ -1386,35 +1421,35 @@ function ToolReliabilityPanel({ tools, sessionsTotal }) {
       <MetricTiles
         rows={[
           {
-            label: "工具调用",
+            label: "Volání nástrojů",
             value: formatNumber(tools?.totalCalls || 0),
-            meta: `${formatNumber(rows.length)} 类主要工具`,
+            meta: `${formatNumber(rows.length)} druhů hlavních nástrojů`,
             tone: "success",
           },
           {
-            label: "每会话调用",
+            label: "Volání na relaci",
             value: decimalLabel(callsPerSession, 1),
-            meta: `${formatNumber(sessionsTotal || 0)} 个会话均摊`,
+            meta: `${formatNumber(sessionsTotal || 0)} relací v průměru`,
             tone: "primary",
           },
           {
-            label: "主要工具",
+            label: "Hlavní nástroje",
             value: rows[0]?.key || "-",
-            meta: rows[0] ? `${formatNumber(rows[0].calls)} 调用 · ${percentLabel(topToolShare)} 占比` : "暂无工具调用",
+            meta: rows[0] ? `${formatNumber(rows[0].calls)} volání · podíl ${percentLabel(topToolShare)}` : "Žádná volání nástrojů",
           },
         ]}
       />
       {categories.length ? (
         <div className="v4-tool-categories">
           <div className="v4-tool-categories__head">
-            <span>工作方式</span>
-            <strong>{formatNumber(categoryTotal)} 次调用</strong>
+            <span>Způsob práce</span>
+            <strong>{formatNumber(categoryTotal)} volání</strong>
           </div>
-          <div className="v4-tool-categories__bar" aria-label="工具调用类别构成">
+          <div className="v4-tool-categories__bar" aria-label="Složení kategorií volání nástrojů">
             {categories.map((category) => (
               <i
                 key={category.key}
-                title={`${category.label} ${formatNumber(category.calls)}`}
+                title={`${categoryLabels[category.key] || category.label} ${formatNumber(category.calls)}`}
                 style={{
                   width: `${percentValue(category.calls, categoryTotal)}%`,
                   background: categoryColors[category.key] || categoryColors.other,
@@ -1426,7 +1461,7 @@ function ToolReliabilityPanel({ tools, sessionsTotal }) {
             {categories.slice(0, 5).map((category) => (
               <span key={category.key}>
                 <i style={{ background: categoryColors[category.key] || categoryColors.other }} />
-                {category.label}
+                {categoryLabels[category.key] || category.label}
                 <strong>{percentLabel(percentValue(category.calls, categoryTotal))}</strong>
               </span>
             ))}
@@ -1437,13 +1472,13 @@ function ToolReliabilityPanel({ tools, sessionsTotal }) {
         {rows.map((tool) => (
           <div key={tool.key}>
             <span>{tool.key}</span>
-            <em>{formatNumber(tool.calls)} call · 调用占比</em>
+            <em>{formatNumber(tool.calls)} call · podíl volání</em>
             <strong>{percentLabel(percentValue(tool.calls, namedCallTotal || tools?.totalCalls))}</strong>
           </div>
         ))}
       </div>
       {orphanResults.length ? (
-        <Text className="mc-tool-reliability__note">另有 {formatNumber(orphanResults.length)} 类结果事件未关联到命名调用</Text>
+        <Text className="mc-tool-reliability__note">Dalších {formatNumber(orphanResults.length)} druhů výsledků není přiřazeno k pojmenovanému volání</Text>
       ) : null}
     </div>
   );
@@ -1457,9 +1492,9 @@ function WorkspaceLoadPanel({ workspaces }) {
   return (
     <div className="mc-workspace-load">
       <div className="mc-workspace-load__head" aria-hidden="true">
-        <span>工作区</span>
-        <span>会话</span>
-        <span>事件</span>
+        <span>Pracovní adresář</span>
+        <span>Relace</span>
+        <span>Události</span>
         <span>Token</span>
       </div>
       {rows.map((workspace, index) => {
@@ -1497,26 +1532,26 @@ function ActivityShapePanel({ hourly, today, tokenWindow }) {
   const todayTokens = finiteToken(tokenWindow?.total) || finiteToken(today?.tokens);
   const rows = [
     {
-      label: "事件 / 会话",
+      label: "Události / relaci",
       value: decimalLabel(todayEvents / Math.max(1, sessions), 1),
-      meta: `${formatNumber(todayEvents)} 事件 · ${formatNumber(sessions)} 会话`,
+      meta: `${formatNumber(todayEvents)} událostí · ${formatNumber(sessions)} relací`,
       tone: "primary",
     },
     {
-      label: "Token / 会话",
+      label: "Tokeny / relaci",
       value: tokenLabel(todayTokens / Math.max(1, sessions)),
-      meta: `${tokenLabel(todayTokens)} 今日消耗`,
+      meta: `${tokenLabel(todayTokens)} dnešní spotřeba`,
       tone: "accent",
     },
     {
-      label: "峰值小时",
+      label: "Hodina s maximem",
       value: peakHour?.label || "-",
-      meta: peakHour ? `${formatNumber(peakHour.events)} 事件` : "暂无活动",
+      meta: peakHour ? `${formatNumber(peakHour.events)} událostí` : "Žádná aktivita",
     },
     {
-      label: "峰值占比",
+      label: "Podíl maxima",
       value: percentLabel(percentValue(peakHour?.events, totalHourlyEvents)),
-      meta: `${formatNumber(totalHourlyEvents)} 个 24h 事件`,
+      meta: `${formatNumber(totalHourlyEvents)} událostí za 24 h`,
       tone: "success",
     },
   ];
@@ -1533,7 +1568,7 @@ function ActiveSessionSnapshot({ overview, onOpenSessionDetail }) {
   return (
     <>
       <div className="v3-active-context">
-        <span>最近 {formatNumber(overview?.windowMinutes || 30)} 分钟 · 子 Agent 归入主会话</span>
+        <span>Posledních {formatNumber(overview?.windowMinutes || 30)} min · podřízení agenti patří k hlavní relaci</span>
       </div>
 
       <div className="mc-active-list">
@@ -1544,8 +1579,8 @@ function ActiveSessionSnapshot({ overview, onOpenSessionDetail }) {
               <span className="mc-active-row__pulse" aria-hidden="true" />
               <span className="mc-active-row__main">
                 <strong>{clipText(session.title || shortSessionId(session.sessionId), 58)}</strong>
-                <span>{clipText(session.cwd || "unknown", 68)}</span>
-                {session.activeChildCount > 0 ? <span>含 {formatNumber(session.activeChildCount)} 个活跃子 Agent</span> : null}
+                <span>{clipText(session.cwd || "Neznámý adresář", 68)}</span>
+                {session.activeChildCount > 0 ? <span>Nedávná aktivita podřízených agentů: {formatNumber(session.activeChildCount)}</span> : null}
               </span>
               <span className="mc-active-row__side">
                 <Badge radius="xl" size="xs" variant="light" color={platformBadgeColor(session.sourceType)}>
@@ -1561,7 +1596,7 @@ function ActiveSessionSnapshot({ overview, onOpenSessionDetail }) {
               key={session.sessionId}
               type="button"
               className="mc-active-row"
-              aria-label={`查看活跃会话详情 ${session.title || session.sessionId}`}
+              aria-label={`Zobrazit detail relace ${session.title || session.sessionId}`}
               onClick={() => onOpenSessionDetail(session)}
             >
               {content}
@@ -1575,11 +1610,11 @@ function ActiveSessionSnapshot({ overview, onOpenSessionDetail }) {
       </div>
 
       {!sessions.length ? (
-        <Text className="mc-empty">当前筛选范围内没有持续写入的会话。</Text>
+        <Text className="mc-empty">Ve zvoleném období nebyla zaznamenána aktivita relací.</Text>
       ) : null}
 
       {hiddenCount ? (
-        <Text className="mc-active-more">还有 {formatNumber(hiddenCount)} 个活跃会话</Text>
+        <Text className="mc-active-more">Další nedávné relace: {formatNumber(hiddenCount)}</Text>
       ) : null}
 
     </>
@@ -1600,23 +1635,23 @@ function SystemReadinessPanel({ runtime, sources, index, generatedAt, health }) 
   return (
     <div className="v2-system-readiness">
       <div className="v2-system-readiness__memory">
-        <span>进程 RSS</span>
+        <span>RSS procesu</span>
         <strong>{formatBytes(memory.rss)}</strong>
         <Progress value={heapShare} size="xs" radius="xl" color={heapShare > 70 ? "orange" : "teal"} />
         <em>Heap {formatBytes(heapUsed)} / {formatBytes(heapTotal)}</em>
       </div>
       <dl className="v2-system-readiness__facts">
         <div>
-          <dt>数据延迟</dt>
-          <dd>{dataDelay == null ? "未上报" : formatAgeText(dataDelay)}</dd>
+          <dt>Zpoždění dat</dt>
+          <dd>{dataDelay == null ? "Není uvedeno" : formatAgeText(dataDelay)}</dd>
         </div>
         <div>
-          <dt>缓存复用</dt>
+          <dt>Využití cache</dt>
           <dd>{percentLabel(percentValue(reusedFiles, cachedFiles))} · {formatNumber(reusedFiles)} / {formatNumber(cachedFiles)}</dd>
         </div>
         <div>
-          <dt>监控文件</dt>
-          <dd>{formatNumber(sourceFileCount)} 个会话文件</dd>
+          <dt>Sledované soubory</dt>
+          <dd>{formatNumber(sourceFileCount)} souborů relací</dd>
         </div>
       </dl>
       <div className="v2-system-readiness__sources">
@@ -1627,16 +1662,16 @@ function SystemReadinessPanel({ runtime, sources, index, generatedAt, health }) 
             <div key={label}>
               <span className={healthy ? "is-online" : "is-offline"} aria-hidden="true" />
               <strong>{label}</strong>
-              <em>{sourceAge == null ? "未上报更新时间" : `更新于 ${formatAgeText(sourceAge)}`}</em>
-              <b>{healthy ? `${formatNumber(source?.files || 0)} 文件` : getSourceState(source)}</b>
+              <em>{sourceAge == null ? "Čas aktualizace není uveden" : `Aktualizováno ${formatAgeText(sourceAge)}`}</em>
+              <b>{healthy ? `${formatNumber(source?.files || 0)} souborů` : getSourceState(source)}</b>
             </div>
           );
         })}
       </div>
       {sourceRows.some(([, source]) => source?.locations?.length) && <details className="product-source-locations">
-        <summary>数据目录</summary>
+        <summary>Datové adresáře</summary>
         <ul>{sourceRows.flatMap(([label, source]) => (source?.locations || []).map((location) => <li key={`${label}:${location.path}`}>
-          <span>{label} · {location.archive ? "历史归档" : "会话"}{location.exists ? "" : " · 未发现"}</span><code>{location.path}</code>
+          <span>{label} · {location.archive ? "Historický archiv" : "Relace"}{location.exists ? "" : " · Nenalezeno"}</span><code>{location.path}</code>
         </li>))}</ul>
       </details>}
     </div>
@@ -1650,13 +1685,13 @@ function TokenRangeSummary({ range }) {
   const platforms = PLATFORM_OPTIONS.map(({ value, label }) => ({
     key: value, label, total: platformTotals[value], color: `var(--platform-${value}, var(--text-faint))`,
   }));
-  if (platformTotals.other > 0) platforms.push({ key: "other", label: "其他来源", total: platformTotals.other, color: "var(--text-faint)" });
+  if (platformTotals.other > 0) platforms.push({ key: "other", label: "Ostatní zdroje", total: platformTotals.other, color: "var(--text-faint)" });
   const activeDays = Math.max(1, finiteToken(range?.health?.activeDays));
   const comparison = range?.comparison || {};
   const changes = [
     ["Token", comparison.tokenChangePercent],
-    ["成本", comparison.costChangePercent],
-    ["会话", comparison.sessionChangePercent],
+    ["Náklady", comparison.costChangePercent],
+    ["Relace", comparison.sessionChangePercent],
   ];
   const topModel = tokens.byModel?.[0];
   const topWorkspace = tokens.byWorkspace?.[0];
@@ -1665,13 +1700,13 @@ function TokenRangeSummary({ range }) {
   return (
     <div className="v5-token-range-summary">
       <dl className="v5-token-range-summary__facts">
-        <div><dt>会话</dt><dd>{formatNumber(range?.health?.sessionsTotal || 0)}</dd></div>
-        <div><dt>活跃日均</dt><dd>{tokenLabel(effectiveTotal / activeDays)}</dd></div>
-        <div><dt>峰值</dt><dd>{range?.peak?.label || "-"}</dd></div>
-        <div><dt>峰值 Token</dt><dd>{tokenLabel(range?.peak?.tokens || 0)}</dd></div>
+        <div><dt>Relace</dt><dd>{formatNumber(range?.health?.sessionsTotal || 0)}</dd></div>
+        <div><dt>Průměr za aktivní den</dt><dd>{tokenLabel(effectiveTotal / activeDays)}</dd></div>
+        <div><dt>Maximum</dt><dd>{range?.peak?.label || "-"}</dd></div>
+        <div><dt>Maximum tokenů</dt><dd>{tokenLabel(range?.peak?.tokens || 0)}</dd></div>
       </dl>
       <div className="v5-token-range-summary__changes">
-        <span>较上一周期</span>
+        <span>Proti minulému období</span>
         {changes.map(([label, value]) => (
           <div key={label} className={value == null ? "is-neutral" : Number(value) > 0 ? "is-up" : Number(value) < 0 ? "is-down" : "is-neutral"}>
             <em>{label}</em>
@@ -1680,8 +1715,8 @@ function TokenRangeSummary({ range }) {
         ))}
       </div>
       <div className="v5-token-range-summary__platforms">
-        <span>平台构成</span>
-        <div aria-label="范围内 Token 平台构成">
+        <span>Složení podle platforem</span>
+        <div aria-label="Složení tokenů podle platforem ve vybraném rozsahu">
           {platforms.filter((platform) => platform.total > 0).map((platform) => (
             <i
               key={platform.key}
@@ -1693,7 +1728,7 @@ function TokenRangeSummary({ range }) {
             />
           ))}
         </div>
-        <ul aria-label="各平台 Token 占比">
+        <ul aria-label="Podíl tokenů podle platforem">
           {platforms.map(({ key, label, total }) => {
             const share = percentValue(total, effectiveTotal);
             return (
@@ -1701,7 +1736,7 @@ function TokenRangeSummary({ range }) {
                 <span>{label}</span>
                 {total > 0
                   ? <strong title={`${formatNumber(total)} Token`}>{share < 0.1 ? "<0.1%" : percentLabel(share)}</strong>
-                  : <span className="v5-token-range-summary__no-usage">暂无用量</span>}
+                  : <span className="v5-token-range-summary__no-usage">Bez využití</span>}
               </li>
             );
           })}
@@ -1709,12 +1744,12 @@ function TokenRangeSummary({ range }) {
       </div>
       <div className="v5-token-range-summary__leaders">
         <div>
-          <span>主模型</span>
+          <span>Hlavní model</span>
           <strong>{topModel?.key || "-"}</strong>
           <em>{percentLabel(percentValue(topModel?.total, effectiveTotal))}</em>
         </div>
         <div title={topWorkspace?.cwd || ""}>
-          <span>主工作区</span>
+          <span>Hlavní pracovní adresář</span>
           <strong>{topWorkspacePath.name}</strong>
           <em>{percentLabel(percentValue(topWorkspace?.total, effectiveTotal))}</em>
         </div>
@@ -1727,19 +1762,19 @@ function TokenSessionTable({ sessions, onOpenSessionDetail }) {
   const rows = (sessions || []).slice(0, 8);
   const peak = Math.max(1, ...rows.map((row) => finiteToken(row.tokens)));
 
-  if (!rows.length) return <Text className="mc-empty">暂无高消耗会话。</Text>;
+  if (!rows.length) return <Text className="mc-empty">Žádné relace s vysokou spotřebou.</Text>;
 
   return (
     <div className="v2-token-session-table">
       <div className="v2-token-session-table__head" aria-hidden="true">
-        <span>会话</span><span>事件</span><span>Token</span><span>估算成本</span>
+        <span>Relace</span><span>Události</span><span>Token</span><span>Odhadované náklady</span>
       </div>
       {rows.map((session) => (
         <button
           key={session.sessionId}
           type="button"
           onClick={() => onOpenSessionDetail?.(session)}
-          aria-label={`查看高消耗会话详情 ${session.title || session.sessionId}`}
+          aria-label={`Zobrazit detail relace s vysokou spotřebou ${session.title || session.sessionId}`}
         >
           <span>
             <strong>{clipText(session.title || shortSessionId(session.sessionId), 58)}</strong>
@@ -1759,50 +1794,50 @@ function TokenSessionTable({ sessions, onOpenSessionDetail }) {
 
 function DataQualityBudgetPanel({ quality, guardrails }) {
   const budgetLabels = {
-    dailyTokens: "当天 Token",
-    weeklyTokens: "近 7 天 Token",
-    dailyCostUsd: "当天成本",
-    weeklyCostUsd: "近 7 天成本",
+    dailyTokens: "Dnešní tokeny",
+    weeklyTokens: "Tokeny za posledních 7 dní",
+    dailyCostUsd: "Dnešní náklady",
+    weeklyCostUsd: "Náklady za posledních 7 dní",
   };
   const budgetRows = guardrails?.rows || [];
   return (
     <Paper className="mc-panel v2-panel token-assurance" radius="md" p={0}>
       <section className="token-assurance__quality">
         <PanelHeader
-          eyebrow="COVERAGE"
-          title="数据覆盖"
+          eyebrow="POKRYTÍ"
+          title="Pokrytí dat"
           icon={IconGauge}
           tone={quality?.level === "high" ? "success" : quality?.level === "medium" ? "primary" : "accent"}
-          action={<span className="v2-panel-note">覆盖率不等于准确率</span>}
+          action={<span className="v2-panel-note">Pokrytí neznamená přesnost</span>}
         />
         <div className="token-assurance__metrics">
-          <div><span>成本覆盖</span><strong>{percentLabel(quality?.costCoverage || 0)}</strong><i style={{ width: `${quality?.costCoverage || 0}%` }} /></div>
-          <div><span>会话 Token 覆盖</span><strong>{percentLabel(quality?.sessionCoverage || 0)}</strong><i style={{ width: `${quality?.sessionCoverage || 0}%` }} /></div>
-          <div><span>记录解析覆盖</span><strong>{quality?.parseCoverage == null ? "未知" : percentLabel(quality.parseCoverage)}</strong><i style={{ width: `${quality?.parseCoverage || 0}%` }} /></div>
+          <div><span>Pokrytí nákladů</span><strong>{percentLabel(quality?.costCoverage || 0)}</strong><i style={{ width: `${quality?.costCoverage || 0}%` }} /></div>
+          <div><span>Pokrytí tokenů relací</span><strong>{percentLabel(quality?.sessionCoverage || 0)}</strong><i style={{ width: `${quality?.sessionCoverage || 0}%` }} /></div>
+          <div><span>Pokrytí parsování záznamů</span><strong>{quality?.parseCoverage == null ? "Neznámé" : percentLabel(quality.parseCoverage)}</strong><i style={{ width: `${quality?.parseCoverage || 0}%` }} /></div>
         </div>
         <div className="token-assurance__foot">
-          <span>价格表 {quality?.pricingVersion || "builtin"}</span>
-          <span>{quality?.unknownModels?.length ? `${quality.unknownModels.length} 个模型缺少价格` : "金额为参考估算，不等于账单"}</span>
+          <span>Ceník {quality?.pricingVersion || "builtin"}</span>
+          <span>{quality?.unknownModels?.length ? `${quality.unknownModels.length} modelů bez ceny` : "Částka je orientační odhad, nikoli faktura"}</span>
         </div>
       </section>
       <section className="token-assurance__budgets">
         <PanelHeader
-          eyebrow="GUARDRAILS"
-          title="预算与效率提醒"
+          eyebrow="LIMITY"
+          title="Upozornění na rozpočet a efektivitu"
           icon={IconAlertTriangle}
           tone={guardrails?.alerts?.length ? "accent" : "success"}
-          action={<span className="v2-panel-note">环境变量配置预算</span>}
+          action={<span className="v2-panel-note">Rozpočet se nastavuje proměnnými prostředí</span>}
         />
         <div className="token-budget-list">
           {budgetRows.map((row) => (
             <div key={row.key} className={`token-budget-row is-${row.state}`}>
               <span>{budgetLabels[row.key] || row.key}</span>
-              <strong>{row.configured ? `${Math.round(row.percent)}%` : "未配置"}</strong>
+              <strong>{row.configured ? `${Math.round(row.percent)}%` : "Nenastaveno"}</strong>
               <i><b style={{ width: `${Math.min(100, row.percent || 0)}%` }} /></i>
             </div>
           ))}
           <div className={`token-budget-row is-${guardrails?.cacheState || "unconfigured"}`}>
-            <span>缓存覆盖下限</span>
+            <span>Dolní mez pokrytí cache</span>
             <strong>{percentLabel(guardrails?.cacheCoverage || 0)} / {percentLabel(guardrails?.minimumCacheCoverage || 0)}</strong>
             <i><b style={{ width: `${Math.min(100, guardrails?.cacheCoverage || 0)}%` }} /></i>
           </div>
@@ -1864,7 +1899,7 @@ export function ObservabilityWorkspace({
     : dailyChart.slice(-tokenRangeDays);
   const fallbackRange = {
     key: tokenRangeKey,
-    label: tokenRangeKey === "today" ? "当天" : tokenRangeKey === "month" ? "近 30 天" : "近 7 天",
+    label: tokenRangeKey === "today" ? "Dnes" : tokenRangeKey === "month" ? "Posledních 30 dní" : "Posledních 7 dní",
     days: tokenRangeDays,
     startAt: fallbackTimeline[0]?.time,
     endAt: fallbackTimeline.at(-1)?.time,
@@ -1882,41 +1917,41 @@ export function ObservabilityWorkspace({
   const scopedTimeline = selectedTokenRange.timeline || fallbackTimeline;
   const overviewKpis = [
     {
-      label: "今日会话",
+      label: OVERVIEW_CS["今日会话"],
       value: formatNumber(todayActivity.sessions || 0),
-      meta: `${formatNumber(todayActivity.events || 0)} 事件 · ${todayActivity.label || "今日"}`,
+      meta: `${formatNumber(todayActivity.events || 0)} událostí · ${rangeDisplayLabel(todayActivity.label) || "dnes"}`,
       tone: "primary",
       symbol: "users",
     },
     {
-      label: "近期会话",
+      label: OVERVIEW_CS["近期会话"],
       value: formatNumber(activeTotal),
-      meta: activeTotal ? `最近写入 ${formatAgeText(newestActiveAge)}` : `窗口 ${formatNumber(activeWindowMinutes)} 分钟`,
+      meta: activeTotal ? `Poslední zápis: ${formatAgeText(newestActiveAge)}` : `Interval ${formatNumber(activeWindowMinutes)} min`,
       tone: activeTotal ? "success" : "default",
       symbol: "activity",
     },
     {
-      label: "今日对话",
+      label: OVERVIEW_CS["今日对话"],
       value: formatNumber(usageStats?.today?.interactions || 0),
-      meta: `${formatNumber(usageStats?.today?.prompts || 0)} 提问 · ${formatNumber(usageStats?.today?.agentMessages || 0)} Agent 消息`,
+      meta: `${formatNumber(usageStats?.today?.prompts || 0)} dotazů · ${formatNumber(usageStats?.today?.agentMessages || 0)} odpovědí agenta`,
       tone: "primary",
       symbol: "messageCircle",
     },
     {
-      label: "今日 Token",
+      label: OVERVIEW_CS["今日 Token"],
       value: tokenLabel(tokenWindows.day?.total || 0),
-      meta: `输入 ${tokenLabel(inputSideToken(tokenWindows.day))} · 输出 ${tokenLabel(tokenWindows.day?.output || 0)}`,
+      meta: `Vstup ${tokenLabel(inputSideToken(tokenWindows.day))} · výstup ${tokenLabel(tokenWindows.day?.output || 0)}`,
       tone: "accent",
       symbol: "cpu",
     },
     {
-      label: "缓存覆盖",
+      label: OVERVIEW_CS["缓存覆盖"],
       value: percentLabel(cacheCoverage),
-      meta: `${tokenLabel(cacheReadToken(tokenWindows.day))} 今日命中输入`,
+      meta: `${tokenLabel(cacheReadToken(tokenWindows.day))} dnešní načtení z cache`,
       symbol: "database",
     },
   ];
-  const workspaceLabel = view === "tokens" ? "Token 账本工作台" : "运行总览工作台";
+  const workspaceLabel = view === "tokens" ? "Pracovní plocha spotřeby tokenů" : "Pracovní plocha přehledu";
   const layout = view === "tokens" ? "token-ledger-v2" : "overview-pulse-v2";
   const trendIsCost = usageMetric === "cost";
 
@@ -1930,19 +1965,19 @@ export function ObservabilityWorkspace({
       data-layout={layout}
     >
       {view === "overview" && (
-        <nav className="overview-panel-nav" aria-label="总览面板">
+        <nav className="overview-panel-nav" aria-label="Panel přehledu">
           <button type="button" aria-pressed={overviewPanel === "live"} onClick={() => onPanelChange?.("live")}>
-            <IconActivityHeartbeat size={17} aria-hidden="true" />实时监测
+            <IconActivityHeartbeat size={17} aria-hidden="true" />{OVERVIEW_CS["实时监测"]}
           </button>
           <button type="button" aria-pressed={overviewPanel === "history"} onClick={() => onPanelChange?.("history")}>
-            <IconClock size={17} aria-hidden="true" />历史分析
+            <IconClock size={17} aria-hidden="true" />{OVERVIEW_CS["历史分析"]}
           </button>
         </nav>
       )}
       {pendingContent}
       {view === "overview" && overviewPanel === "live" && !pendingContent ? (
         <>
-          <section className="v2-overview-strip" aria-label="当前运行摘要">
+          <section className="v2-overview-strip" aria-label="Souhrn provozu">
             <OperationalKpiStrip rows={overviewKpis} />
           </section>
 
@@ -1957,12 +1992,12 @@ export function ObservabilityWorkspace({
           />
           {systemOpen && <div id="overview-system-status" className="product-system-grid">
             <section className="product-analysis-surface">
-              <PanelHeader title="服务与数据源" icon={IconGauge} />
+              <PanelHeader title={OVERVIEW_CS["服务与数据源"]} icon={IconGauge} />
               <SystemReadinessPanel runtime={payload?.runtime} sources={payload?.sources} index={payload?.index}
                 generatedAt={payload?.generatedAt} health={health} />
             </section>
             <section className="product-analysis-surface">
-              <PanelHeader title="今日负载" />
+              <PanelHeader title={OVERVIEW_CS["今日负载"]} />
               <ActivityShapePanel hourly={hourlyChart} today={todayActivity} tokenWindow={tokenWindows.day} />
             </section>
           </div>}
@@ -1970,14 +2005,14 @@ export function ObservabilityWorkspace({
           <LiveSpeedPanel onOpenSessionDetail={onOpenSessionDetail} onOpenHistory={onOpenUsageHistory ? openHistory : undefined} />
           <div className="v2-overview-primary">
             <ChartCard
-              eyebrow="ACTIVITY"
-              title="24 小时负载走势"
+              eyebrow="AKTIVITA"
+              title={OVERVIEW_CS["24 小时负载走势"]}
               icon={IconActivityHeartbeat}
               tone="primary"
               className="v2-panel v2-overview-activity"
               action={(
                 <div className="v3-chart-legend">
-                  <em>更新 {lastEventLabel}</em>
+                  <em>Aktualizace {lastEventLabel}</em>
                 </div>
               )}
             >
@@ -1990,11 +2025,11 @@ export function ObservabilityWorkspace({
 
             <Paper className="mc-panel v2-panel v2-overview-live" radius="md" p="lg">
               <PanelHeader
-                eyebrow="LIVE"
-                title="最近活跃的主会话"
+                eyebrow="PRŮBĚŽNĚ"
+                title={OVERVIEW_CS["最近活跃的主会话"]}
                 icon={IconActivityHeartbeat}
                 tone={activeTotal ? "success" : "default"}
-                action={<Badge radius="sm" variant="light" color={activeTotal ? "teal" : "gray"}>{formatNumber(activeTotal)} 活跃</Badge>}
+                action={<Badge radius="sm" variant="light" color={activeTotal ? "teal" : "gray"}>{formatNumber(activeTotal)} nedávných</Badge>}
               />
               <ActiveSessionSnapshot
                 overview={activeOverview}
@@ -2015,40 +2050,41 @@ export function ObservabilityWorkspace({
         <>
           <Paper className="mc-panel v2-panel v2-overview-heatmap" radius="md" p="lg">
             <PanelHeader
-              eyebrow="HISTORY"
-              title="一年会话活跃度"
+              eyebrow="HISTORIE"
+              title={OVERVIEW_CS["一年会话活跃度"]}
               icon={IconClock}
               tone="success"
-              action={<span className="v2-panel-note">选择活跃日期可查看当天会话</span>}
+              action={<span className="v2-panel-note">Výběrem dne zobrazíte jeho relace</span>}
             />
             <DailySessionHeatmap data={dailySessionHeatmap} onOpenDay={onOpenDay} />
           </Paper>
 
-          <section className="product-analysis" aria-label="历史使用分析">
+          <section className="product-analysis" aria-label={OVERVIEW_CS["历史使用分析"]}>
             <div className="product-section-heading">
-              <div><Title order={2}>历史使用分析</Title><Text>全部已收录记录</Text></div>
+              <div><Title order={2}>{OVERVIEW_CS["历史使用分析"]}</Title><Text>Všechny dostupné záznamy</Text></div>
               <SegmentedControl size="sm" value={overviewAnalysis} onChange={setOverviewAnalysis} data={[
-                { value: "workspaces", label: "工作区" },
-                { value: "tools", label: "工具调用" },
-                { value: "interactions", label: "对话统计" },
+                { value: "workspaces", label: "Pracovní adresáře" },
+                { value: "tools", label: "Volání nástrojů" },
+                { value: "interactions", label: "Statistiky konverzací" },
               ]} />
             </div>
             {overviewAnalysis === "interactions" ? <UsageStatisticsBoard stats={usageStats} onOpenSessionDetail={onOpenSessionDetail || onOpenConversation} /> : null}
             {overviewAnalysis === "workspaces" ? <section className="product-analysis-surface">
-              <PanelHeader eyebrow="WORKSPACES" title="工作区负载" icon={IconDatabase} tone="primary" />
+              <PanelHeader eyebrow="PRACOVNÍ ADRESÁŘE" title="Zátěž pracovních adresářů" icon={IconDatabase} tone="primary" />
               <WorkspaceLoadPanel workspaces={workspaces} />
             </section> : null}
 
             {overviewAnalysis === "tools" ? <section className="product-analysis-surface">
-              <PanelHeader eyebrow="TOOLS" title="工具调用结构" icon={IconTerminal2} tone="accent" />
+              <PanelHeader eyebrow="NÁSTROJE" title="Složení volání nástrojů" icon={IconTerminal2} tone="accent" />
               <ToolReliabilityPanel tools={tools} sessionsTotal={health.sessionsTotal} />
             </section> : null}
           </section>
         </>
       ) : null}
 
-      {view === "tokens" && <div className="usage-history-switch"><SegmentedControl size="sm" aria-label="Token 账本视图" value={tokenView} onChange={setTokenView}
-        data={[{ label: "近期账本", value: "ledger" }, { label: "每日历史", value: "history" }]} /></div>}
+      {view === "tokens" && <div className="usage-history-switch"><SegmentedControl size="sm" aria-label="Pohled na spotřebu tokenů" value={tokenView} onChange={setTokenView}
+        data={[{ label: "Nedávné využití", value: "ledger" }, { label: "Denní historie", value: "history" }, { label: "Pracovní výkaz", value: "work" }]} /></div>}
+      {view === "tokens" && tokenView === "work" && <WorkReportPanel />}
       {view === "tokens" && tokenView === "history" && <DailyHistoryPanel
         initialSource={historyFocus?.source || ""} initialMetric={historyFocus ? "speed" : "tokens"} />}
       {view === "tokens" && tokenView === "ledger" && !pendingContent ? (
@@ -2068,7 +2104,7 @@ export function ObservabilityWorkspace({
           <div className="v2-token-primary">
             <ChartCard
               eyebrow="TREND"
-              title={`${selectedTokenRange.label}消耗趋势`}
+              title={`Trend spotřeby: ${rangeDisplayLabel(selectedTokenRange.label)}`}
               icon={IconChartBar}
               tone={trendIsCost ? "success" : "primary"}
               className="v2-panel v2-token-trend"
@@ -2081,7 +2117,7 @@ export function ObservabilityWorkspace({
                     onChange={setUsageMetric}
                     data={[
                       { label: "Token", value: "tokens" },
-                      { label: "金额", value: "cost" },
+                      { label: "Náklady", value: "cost" },
                     ]}
                   />
                 </div>
@@ -2091,7 +2127,7 @@ export function ObservabilityWorkspace({
                 data={scopedTimeline}
                 kind="trend"
                 metric={usageMetric}
-                label={trendIsCost ? "金额趋势图" : "按平台堆叠的 Token 趋势图"}
+                label={trendIsCost ? "Trend nákladů" : "Trend tokenů podle platforem"}
                 testId="token-trend-chart"
                 height={260}
               />
@@ -2099,7 +2135,7 @@ export function ObservabilityWorkspace({
             </ChartCard>
 
             <Paper className="mc-panel v2-panel v2-token-window-panel" radius="md" p="lg">
-              <PanelHeader eyebrow="SCOPE" title="范围摘要" icon={IconClock} tone="primary" />
+              <PanelHeader eyebrow="ROZSAH" title="Souhrn rozsahu" icon={IconClock} tone="primary" />
               <TokenRangeSummary range={selectedTokenRange} />
             </Paper>
           </div>
@@ -2107,34 +2143,34 @@ export function ObservabilityWorkspace({
           <div className="v2-token-attribution">
             <Paper className="mc-panel v2-panel" radius="md" p="lg">
               <PanelHeader
-                eyebrow="MODELS"
-                title="模型成本归因"
+                eyebrow="MODELY"
+                title="Náklady podle modelu"
                 icon={IconCpu}
                 tone="accent"
-                action={<span className="v2-panel-note">{costAmountLabel(scopedTokenCost, scopedTokens.effectiveTotal || scopedTokens.total)} 范围估算</span>}
+                action={<span className="v2-panel-note">{costAmountLabel(scopedTokenCost, scopedTokens.effectiveTotal || scopedTokens.total)} odhad za rozsah</span>}
               />
               <ModelCostMatrixPanel tokens={scopedTokens} tokenCost={scopedTokenCost} />
             </Paper>
 
             <Paper className="mc-panel v2-panel" radius="md" p="lg">
-              <PanelHeader eyebrow="WORKSPACES" title="工作区消耗归因" icon={IconRoute} tone="primary" />
+              <PanelHeader eyebrow="PRACOVNÍ ADRESÁŘE" title="Spotřeba podle pracovního adresáře" icon={IconRoute} tone="primary" />
               <TokenWorkspacePanel tokens={scopedTokens} />
             </Paper>
           </div>
 
           <Paper className="mc-panel v2-panel v2-token-sessions" radius="md" p="lg">
             <PanelHeader
-              eyebrow="SESSIONS"
-              title="高消耗会话"
+              eyebrow="RELACE"
+              title="Relace s vysokou spotřebou"
               icon={IconActivityHeartbeat}
               tone="success"
-              action={<span className="v2-panel-note">点击进入完整会话详情</span>}
+              action={<span className="v2-panel-note">Kliknutím otevřete úplný detail relace</span>}
             />
             <TokenSessionTable sessions={scopedTokens.topSessions} onOpenSessionDetail={onOpenSessionDetail || onOpenConversation} />
           </Paper>
 
           <details className="product-disclosure product-statistics-notes">
-            <summary>统计口径、数据质量与预算</summary>
+            <summary>Metodika, kvalita dat a rozpočty</summary>
             <DataQualityBudgetPanel quality={summary.dataQuality} guardrails={summary.guardrails} />
           </details>
           <StatisticsAudit summary={summary} revision={payload?.generatedAt} />

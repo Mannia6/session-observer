@@ -25,10 +25,9 @@ function writeJson(file, value) {
   fs.renameSync(temporary, file);
 }
 
-function createAnalysisServices(directory) {
+function createAnalysisServices(directory, priceFile = path.join(directory, "pricebook.json")) {
   const localFile = path.join(directory, "workspace-library.json");
   const auditFile = path.join(directory, "statistics-audit.json");
-  const priceFile = process.env.OBSERVER_PRICEBOOK_FILE || path.join(directory, "pricebook.json");
   const library = () => readJson(localFile, { views: [], bookmarks: [] });
   function saveLibrary(kind, value) {
     if (!["views", "bookmarks"].includes(kind)) throw new Error("Invalid library collection");

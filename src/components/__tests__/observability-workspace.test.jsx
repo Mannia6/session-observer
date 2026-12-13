@@ -465,64 +465,64 @@ describe("ObservabilityWorkspace", () => {
       </MantineProvider>,
     );
 
-    expect(screen.getByRole("region", { name: "运行总览工作台" })).toHaveAttribute("data-layout", "overview-pulse-v2");
-    expect(screen.getByLabelText("运行健康")).toBeInTheDocument();
-    expect(screen.getByLabelText("当前运行摘要")).toBeInTheDocument();
-    expect(screen.getByText("Codex 使用额度")).toBeInTheDocument();
-    expect(screen.getByText("5 小时额度")).toBeInTheDocument();
-    expect(screen.getByText("剩余 65%")).toBeInTheDocument();
-    expect(screen.getByText(`重置 ${formatDateTime(codexUsagePayload.limits[0].primary.resetsAt)}`)).toBeInTheDocument();
-    expect(screen.getByText("可用 4 次")).toBeInTheDocument();
-    expect(screen.getByText("最近三次到期")).toBeInTheDocument();
-    expect(screen.getByText(`上次刷新 ${formatDateTime(codexUsagePayload.updatedAt)}`)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Pracovní plocha přehledu" })).toHaveAttribute("data-layout", "overview-pulse-v2");
+    expect(screen.getByLabelText("Stav provozu")).toBeInTheDocument();
+    expect(screen.getByLabelText("Souhrn provozu")).toBeInTheDocument();
+    expect(screen.getByText("Limity Codexu")).toBeInTheDocument();
+    expect(screen.getByText("Pětihodinový limit")).toBeInTheDocument();
+    expect(screen.getByText("Zbývá 65%")).toBeInTheDocument();
+    expect(screen.getByText(`Reset ${formatDateTime(codexUsagePayload.limits[0].primary.resetsAt)}`)).toBeInTheDocument();
+    expect(screen.getByText("Dostupných resetů: 4")).toBeInTheDocument();
+    expect(screen.getByText("Nejbližší tři vypršení")).toBeInTheDocument();
+    expect(screen.getByText(`Poslední aktualizace ${formatDateTime(codexUsagePayload.updatedAt)}`)).toBeInTheDocument();
     for (const credit of codexUsagePayload.resetCredits.upcoming) {
       expect(screen.getAllByText(formatDateTime(credit.expiresAt)).length).toBeGreaterThan(0);
     }
-    expect(screen.getByRole("button", { name: "重新查询 Codex 使用额度" })).toBeInTheDocument();
-    expect(screen.getByText("今日会话")).toBeInTheDocument();
-    expect(screen.getByText("近期会话")).toBeInTheDocument();
-    expect(screen.getByText("今日对话")).toBeInTheDocument();
-    expect(screen.getByText("今日 Token")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Znovu načíst limity Codexu" })).toBeInTheDocument();
+    expect(screen.getByText("Dnešní relace")).toBeInTheDocument();
+    expect(screen.getByText("Nedávné relace")).toBeInTheDocument();
+    expect(screen.getByText("Dnešní konverzace")).toBeInTheDocument();
+    expect(screen.getByText("Dnešní tokeny")).toBeInTheDocument();
     expect(screen.queryByText("今日成本")).not.toBeInTheDocument();
-    expect(screen.getByText("缓存覆盖")).toBeInTheDocument();
-    expect(screen.getByText("24 小时负载走势")).toBeInTheDocument();
+    expect(screen.getAllByText("Využití cache").length).toBeGreaterThan(0);
+    expect(screen.getByText("Aktivita za 24 hodin")).toBeInTheDocument();
     expect(screen.getByTestId("overview-activity-chart")).toBeInTheDocument();
-    expect(screen.getByText("最近活跃的主会话")).toBeInTheDocument();
+    expect(screen.getByText("Nedávno zaznamenané relace")).toBeInTheDocument();
     expect(screen.getAllByText("Active Codex session").length).toBeGreaterThan(0);
     expect(screen.queryByTestId("daily-session-heatmap")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "服务状态" }));
-    expect(screen.getByText("服务与数据源")).toBeInTheDocument();
-    expect(screen.getByText("进程 RSS")).toBeInTheDocument();
-    expect(screen.getByText("数据延迟")).toBeInTheDocument();
-    expect(screen.getByText("缓存复用")).toBeInTheDocument();
-    expect(screen.getByText("监控文件")).toBeInTheDocument();
-    expect(screen.getAllByText("135.8 MB").length).toBeGreaterThan(0);
-    expect(screen.getByText("今日负载")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Stav služby" }));
+    expect(screen.getByText("Služba a zdroje dat")).toBeInTheDocument();
+    expect(screen.getByText("RSS procesu")).toBeInTheDocument();
+    expect(screen.getByText("Zpoždění dat")).toBeInTheDocument();
+    expect(screen.getAllByText("Využití cache").length).toBeGreaterThan(0);
+    expect(screen.getByText("Sledované soubory")).toBeInTheDocument();
+    expect(screen.getAllByText("135,8 MB").length).toBeGreaterThan(0);
+    expect(screen.getByText("Dnešní zátěž")).toBeInTheDocument();
     rerender(<MantineProvider><ObservabilityWorkspace payload={payload} view="overview" overviewPanel="history" /></MantineProvider>);
     expect(screen.queryByTestId("overview-activity-chart")).not.toBeInTheDocument();
-    expect(screen.getByText("一年会话活跃度")).toBeInTheDocument();
+    expect(screen.getByText("Aktivita relací za rok")).toBeInTheDocument();
     expect(screen.getByTestId("daily-session-heatmap")).toBeInTheDocument();
-    expect(screen.getByText("活跃率")).toBeInTheDocument();
-    expect(screen.getByText("活跃节奏")).toBeInTheDocument();
-    expect(screen.getByText("当前连续")).toBeInTheDocument();
-    expect(screen.getByText("主要工作区")).toBeInTheDocument();
-    expect(screen.getByText("高值日期")).toBeInTheDocument();
+    expect(screen.getByText("Podíl aktivních dnů")).toBeInTheDocument();
+    expect(screen.getByText("Nejaktivnější den v týdnu")).toBeInTheDocument();
+    expect(screen.getByText("Aktuální řada")).toBeInTheDocument();
+    expect(screen.getByText("Hlavní pracovní adresář")).toBeInTheDocument();
+    expect(screen.getByText("Dny s nejvyššími hodnotami")).toBeInTheDocument();
     expect(screen.queryByText("预计 2,400/h")).not.toBeInTheDocument();
     expect(screen.queryByText("事件 / 分钟")).not.toBeInTheDocument();
     expect(screen.queryByText("Token / 分钟")).not.toBeInTheDocument();
-    expect(screen.getByText("工作区负载")).toBeInTheDocument();
-    expect(screen.queryByText("工具调用结构")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("radio", { name: "对话统计" }));
-    expect(screen.getByText("使用统计")).toBeInTheDocument();
-    expect(screen.getByText("累计提问")).toBeInTheDocument();
-    expect(screen.getByText("中位会话跨度")).toBeInTheDocument();
-    expect(screen.getByText("近 7 天节奏")).toBeInTheDocument();
-    expect(screen.getByText("最近 5 小时")).toBeInTheDocument();
+    expect(screen.getByText("Zátěž pracovních adresářů")).toBeInTheDocument();
+    expect(screen.queryByText("Složení volání nástrojů")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Statistiky konverzací" }));
+    expect(screen.getByText("Statistiky využití")).toBeInTheDocument();
+    expect(screen.getByText("Dotazy celkem")).toBeInTheDocument();
+    expect(screen.getByText("Medián délky relace")).toBeInTheDocument();
+    expect(screen.getByText("Průběh za posledních 7 dní")).toBeInTheDocument();
+    expect(screen.getByText("Posledních 5 hodin")).toBeInTheDocument();
     expect(screen.queryByText("/Users/me/.codex/sessions")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("radio", { name: "工具调用" }));
-    expect(screen.getByText("工作方式")).toBeInTheDocument();
-    expect(screen.getByText("工具调用结构")).toBeInTheDocument();
-    expect(screen.getByText("每会话调用")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Volání nástrojů" }));
+    expect(screen.getByText("Způsob práce")).toBeInTheDocument();
+    expect(screen.getByText("Složení volání nástrojů")).toBeInTheDocument();
+    expect(screen.getByText("Volání na relaci")).toBeInTheDocument();
     expect(screen.getAllByText("Shell").length).toBeGreaterThan(0);
     expect(screen.queryByText("Trace Span")).not.toBeInTheDocument();
     expect(screen.queryByText("观测覆盖")).not.toBeInTheDocument();
@@ -533,9 +533,9 @@ describe("ObservabilityWorkspace", () => {
     const todayPayload = structuredClone(payload);
     todayPayload.summary.tokens.windows.day = { total: 1000, input: 100, inputTotal: 1000, cacheReadInput: 900 };
     render(<MantineProvider><ObservabilityWorkspace payload={todayPayload} view="overview" /></MantineProvider>);
-    const kpis = screen.getByLabelText("当前运行摘要");
+    const kpis = screen.getByLabelText("Souhrn provozu");
     expect(within(kpis).getByText("90%")).toBeInTheDocument();
-    expect(within(kpis).getByText("900 今日命中输入")).toBeInTheDocument();
+    expect(within(kpis).getByText("900 dnešní načtení z cache")).toBeInTheDocument();
   });
 
   test("keeps unavailable costs and undefined cache ratios honest across token attribution", () => {
@@ -546,12 +546,12 @@ describe("ObservabilityWorkspace", () => {
     tokens.byWorkspace = tokens.byWorkspace.map((row) => ({ ...row, estimatedUsd: 0, knownTokenTotal: 0 }));
     tokens.topSessions = tokens.topSessions.map((row) => ({ ...row, estimatedUsd: 0, knownTokenTotal: 0 }));
     const { container } = render(<MantineProvider><ObservabilityWorkspace payload={unpricedPayload} view="tokens" /></MantineProvider>);
-    expect(screen.getByText("未计价 范围估算")).toBeInTheDocument();
-    expect(screen.getByText("无写入记录")).toBeInTheDocument();
+    expect(screen.getByText("Neoceněno odhad za rozsah")).toBeInTheDocument();
+    expect(screen.getByText("Bez záznamu o zápisu")).toBeInTheDocument();
     expect(screen.queryByText("0x")).not.toBeInTheDocument();
     for (const selector of [".mc-model-cost-matrix", ".mc-token-workspaces", ".v2-token-session-table"]) {
-      expect(container.querySelector(selector).textContent).toContain("未计价");
-      expect(container.querySelector(selector).textContent).not.toContain("$0");
+      expect(container.querySelector(selector).textContent).toContain("Neoceněno");
+      expect(container.querySelector(selector).textContent).not.toContain("0 USD");
     }
   });
 
@@ -582,7 +582,7 @@ describe("ObservabilityWorkspace", () => {
       </MantineProvider>,
     );
 
-    expect(screen.getByRole("alert")).toHaveTextContent("2 天内到期");
+    expect(screen.getByRole("alert")).toHaveTextContent("Vyprší do 2 dní");
     expect(screen.getByRole("alert")).toHaveTextContent(formatDateTime(urgentExpiry));
   });
 
@@ -599,10 +599,10 @@ describe("ObservabilityWorkspace", () => {
         />
       </MantineProvider>,
     );
-    expect(screen.getByRole("alert", { name: "Codex 额度查询失败" })).toHaveTextContent("未找到 Codex 可执行文件");
-    expect(screen.getByText("剩余 65%")).toBeInTheDocument();
-    expect(screen.getByText(`上次刷新 ${formatDateTime(codexUsagePayload.updatedAt)}`)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "重新查询 Codex 使用额度" }));
+    expect(screen.getByRole("alert", { name: "Načtení limitů Codexu selhalo" })).toHaveTextContent("Spustitelný soubor Codexu nebyl nalezen.");
+    expect(screen.getByText("Zbývá 65%")).toBeInTheDocument();
+    expect(screen.getByText(`Poslední aktualizace ${formatDateTime(codexUsagePayload.updatedAt)}`)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Znovu načíst limity Codexu" }));
     expect(onQueryCodexUsage).toHaveBeenCalledTimes(1);
   });
 
@@ -620,8 +620,8 @@ describe("ObservabilityWorkspace", () => {
       </MantineProvider>,
     );
 
-    expect(screen.getByText("尚未查询账户额度")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "查询 Codex 使用额度" }));
+    expect(screen.getByText("Limity účtu zatím nebyly načteny")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Načíst limity Codexu" }));
     expect(onQueryCodexUsage).toHaveBeenCalledTimes(1);
   });
 
@@ -629,22 +629,22 @@ describe("ObservabilityWorkspace", () => {
     const onQuery = vi.fn();
     render(<MantineProvider><ObservabilityWorkspace payload={payload} view="overview"
       codexUsagePayload={{ ...codexUsagePayload, status: "loading" }} onQueryCodexUsage={onQuery} /></MantineProvider>);
-    const band = screen.getByLabelText("Codex 使用额度");
+    const band = screen.getByLabelText("Limity Codexu");
     expect(band).toHaveAttribute("aria-busy", "true");
-    expect(within(band).getByRole("status", { name: "额度查询状态" })).toHaveTextContent("查询中");
-    expect(within(band).getByRole("progressbar", { name: "5 小时额度剩余额度" })).toHaveAttribute("aria-valuenow", "65");
-    expect(within(band).getByRole("button", { name: "重新查询 Codex 使用额度" })).toBeDisabled();
-    expect(within(band).getByText("剩余 65%")).toBeInTheDocument();
+    expect(within(band).getByRole("status", { name: "Stav načítání limitů" })).toHaveTextContent("Načítání");
+    expect(within(band).getByRole("progressbar", { name: "Pětihodinový limit zbývající limit" })).toHaveAttribute("aria-valuenow", "65");
+    expect(within(band).getByRole("button", { name: "Znovu načíst limity Codexu" })).toBeDisabled();
+    expect(within(band).getByText("Zbývá 65%")).toBeInTheDocument();
     expect(onQuery).not.toHaveBeenCalled();
   });
 
   test("uses skeletons for the first quota query without inventing quota values", () => {
     render(<MantineProvider><ObservabilityWorkspace payload={payload} view="overview"
       codexUsagePayload={{ status: "loading", installed: true, limits: [] }} onQueryCodexUsage={() => {}} /></MantineProvider>);
-    const band = screen.getByLabelText("Codex 使用额度");
+    const band = screen.getByLabelText("Limity Codexu");
     expect(band.querySelector(".mantine-Skeleton-root")).toBeInTheDocument();
     expect(within(band).queryByRole("progressbar")).not.toBeInTheDocument();
-    expect(within(band).getByRole("status", { name: "额度查询状态" })).toHaveTextContent("查询中");
+    expect(within(band).getByRole("status", { name: "Stav načítání limitů" })).toHaveTextContent("Načítání");
   });
 
   test("switches the daily session heatmap color metric", () => {
@@ -662,20 +662,20 @@ describe("ObservabilityWorkspace", () => {
     );
 
     const heatmap = screen.getByTestId("daily-session-heatmap");
-    expect(within(heatmap).getByText("颜色依据：每日会话数")).toBeInTheDocument();
-    expect(within(heatmap).getByText("4 次会话")).toBeInTheDocument();
+    expect(within(heatmap).getByText("Barva podle: Denní počet relací")).toBeInTheDocument();
+    expect(within(heatmap).getByText("4 relací")).toBeInTheDocument();
 
-    const metricGroup = within(heatmap).getByRole("radiogroup", { name: "切换热度图指标" });
-    fireEvent.click(within(metricGroup).getByLabelText("对话"));
-    expect(within(heatmap).getByText("颜色依据：每日提问与 Agent 消息数")).toBeInTheDocument();
-    expect(within(heatmap).getByText("6 条消息")).toBeInTheDocument();
+    const metricGroup = within(heatmap).getByRole("radiogroup", { name: "Změnit ukazatel grafu aktivity" });
+    fireEvent.click(within(metricGroup).getByLabelText("Konverzace"));
+    expect(within(heatmap).getByText("Barva podle: Denní počet dotazů a zpráv agentů")).toBeInTheDocument();
+    expect(within(heatmap).getByText("6 zpráv")).toBeInTheDocument();
 
     fireEvent.click(within(metricGroup).getByLabelText("Token"));
 
     expect(within(metricGroup).getByLabelText("Token")).toBeChecked();
-    expect(within(heatmap).getByText("颜色依据：每日 Token 量")).toBeInTheDocument();
-    expect(within(heatmap).getByText("1.8万 Token")).toBeInTheDocument();
-    expect(within(heatmap).getByText("Token 峰值")).toBeInTheDocument();
+    expect(within(heatmap).getByText("Barva podle: Denní počet tokenů")).toBeInTheDocument();
+    expect(within(heatmap).getByText("18 tis. Token")).toBeInTheDocument();
+    expect(within(heatmap).getByText("Maximum tokenů")).toBeInTheDocument();
   });
 
   test("renders the consolidated token ledger, switchable trend, attribution, and sessions", () => {
@@ -685,50 +685,50 @@ describe("ObservabilityWorkspace", () => {
       </MantineProvider>,
     );
 
-    expect(screen.getByRole("region", { name: "Token 账本工作台" })).toHaveAttribute("data-layout", "token-ledger-v2");
-    expect(screen.getByRole("radiogroup", { name: "Token 数据范围" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "近 7 天" })).toBeChecked();
-    expect(screen.getByText("6 天历史缓存")).toBeInTheDocument();
-    expect(screen.getByText("Token 构成")).toBeInTheDocument();
-    expect(screen.getByText("Prompt 与上下文未命中输入")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /^有效 Token / })).toBeInTheDocument();
-    expect(screen.getAllByText("非缓存输入").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("缓存命中").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("缓存写入").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("输出").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("推理输出").length).toBeGreaterThan(0);
-    expect(screen.getByText("成本估算")).toBeInTheDocument();
-    expect(screen.getAllByText("$0.0525").length).toBeGreaterThan(0);
-    expect(screen.getByLabelText("Token 效率指标")).toBeInTheDocument();
-    expect(screen.getByText("每会话 Token")).toBeInTheDocument();
-    expect(screen.getByText("每会话成本")).toBeInTheDocument();
-    expect(screen.getByText("百万 Token 成本")).toBeInTheDocument();
-    expect(screen.getByText("缓存读写杠杆")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Pracovní plocha spotřeby tokenů" })).toHaveAttribute("data-layout", "token-ledger-v2");
+    expect(screen.getByRole("radiogroup", { name: "Rozsah tokenových dat" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Posledních 7 dní" })).toBeChecked();
+    expect(screen.getByText("6 dnů historie v cache")).toBeInTheDocument();
+    expect(screen.getByText("Složení tokenů")).toBeInTheDocument();
+    expect(screen.getByText("Vstup dotazu a kontextu nenačtený z cache")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /^Efektivní tokeny / })).toBeInTheDocument();
+    expect(screen.getAllByText("Vstup mimo cache").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Čtení z cache").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Zápis do cache").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Výstup").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Výstup uvažování").length).toBeGreaterThan(0);
+    expect(screen.getByText("Odhad nákladů")).toBeInTheDocument();
+    expect(screen.getAllByText("0,0525 USD").length).toBeGreaterThan(0);
+    expect(screen.getByLabelText("Ukazatele efektivity tokenů")).toBeInTheDocument();
+    expect(screen.getByText("Tokeny na relaci")).toBeInTheDocument();
+    expect(screen.getByText("Náklady na relaci")).toBeInTheDocument();
+    expect(screen.getByText("Náklady na milion tokenů")).toBeInTheDocument();
+    expect(screen.getByText("Poměr čtení a zápisu cache")).toBeInTheDocument();
     expect(screen.queryByText("月度预测")).not.toBeInTheDocument();
-    expect(screen.getByText("模型成本归因")).toBeInTheDocument();
+    expect(screen.getByText("Náklady podle modelu")).toBeInTheDocument();
     expect(screen.getAllByText((_, element) => element.textContent.includes("/M")).length).toBeGreaterThan(0);
-    expect(screen.getByText("近 7 天消耗趋势")).toBeInTheDocument();
-    expect(screen.getByText("工作区消耗归因")).toBeInTheDocument();
+    expect(screen.getByText("Trend spotřeby: Posledních 7 dní")).toBeInTheDocument();
+    expect(screen.getByText("Spotřeba podle pracovního adresáře")).toBeInTheDocument();
     expect(screen.getByTestId("token-trend-chart")).toBeInTheDocument();
     expect(screen.queryByTestId("token-cost-trend-chart")).not.toBeInTheDocument();
-    expect(screen.getByText("范围摘要")).toBeInTheDocument();
+    expect(screen.getByText("Souhrn rozsahu")).toBeInTheDocument();
     expect(screen.getByText("Week range session")).toBeInTheDocument();
     expect(screen.getAllByText("gpt-5.4").length).toBeGreaterThan(0);
-    expect(screen.getByText("高消耗会话")).toBeInTheDocument();
-    expect(screen.getAllByText("$0.0525").length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("radio", { name: "当天" }));
-    expect(screen.getByText("当天消耗趋势")).toBeInTheDocument();
+    expect(screen.getByText("Relace s vysokou spotřebou")).toBeInTheDocument();
+    expect(screen.getAllByText("0,0525 USD").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("radio", { name: "Dnes" }));
+    expect(screen.getByText("Trend spotřeby: Dnes")).toBeInTheDocument();
     expect(screen.getByText("Today range session")).toBeInTheDocument();
     expect(screen.getAllByText("gpt-5.5").length).toBeGreaterThan(0);
     expect(screen.getAllByText("today").length).toBeGreaterThan(0);
     expect(screen.queryByText("Week range session")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("radio", { name: "近 30 天" }));
-    expect(screen.getByText("近 30 天消耗趋势")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Posledních 30 dní" }));
+    expect(screen.getByText("Trend spotřeby: Posledních 30 dní")).toBeInTheDocument();
     expect(screen.getByText("Month range session")).toBeInTheDocument();
     expect(screen.getAllByText("gpt-5.3-codex").length).toBeGreaterThan(0);
     expect(screen.getAllByText("month").length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("radio", { name: "金额" }));
-    expect(screen.getByRole("radio", { name: "金额" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Náklady" }));
+    expect(screen.getByRole("radio", { name: "Náklady" })).toBeChecked();
   });
 
   test("runs a full historical Token recalculation from the range toolbar", () => {
@@ -744,7 +744,7 @@ describe("ObservabilityWorkspace", () => {
       </MantineProvider>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "重新计算" }));
+    fireEvent.click(screen.getByRole("button", { name: "Přepočítat" }));
     expect(onRecalculate).toHaveBeenCalledTimes(1);
 
     rerender(
@@ -758,6 +758,6 @@ describe("ObservabilityWorkspace", () => {
         />
       </MantineProvider>,
     );
-    expect(screen.getByRole("button", { name: "重新计算中" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Přepočítávání" })).toBeDisabled();
   });
 });

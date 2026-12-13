@@ -42,7 +42,7 @@ export function useDailyHistory(filters) {
     try {
       const next = await apiClient.refreshUsageHistory();
       setStatus(next); setRetry((value) => value + 1);
-    } catch { setRefreshError("无法开始更新历史，请重试。"); }
+    } catch { setRefreshError("Aktualizaci historie se nepodařilo zahájit. Zkuste to znovu."); }
     finally { setRefreshing(false); }
   }, []);
   const data = result?.key === key ? result.data : null;

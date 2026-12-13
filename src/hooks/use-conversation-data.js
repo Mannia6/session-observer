@@ -84,7 +84,7 @@ export function useConversationData({ dataSource, localEvents, notify }) {
     } catch (error) {
       if (requestId !== conversationRequestId.current) return;
       notify({
-        title: "会话加载失败",
+        title: "Načtení relace selhalo",
         message: String(error.message || error),
         color: "red",
       });
@@ -129,7 +129,7 @@ export function useConversationData({ dataSource, localEvents, notify }) {
     } catch (error) {
       if (requestId !== conversationRequestId.current) return;
       notify({
-        title: "继续加载失败",
+        title: "Načtení dalších záznamů selhalo",
         message: String(error.message || error),
         color: "red",
       });

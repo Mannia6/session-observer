@@ -6,7 +6,7 @@ function canonical(directory) {
   try { return fs.realpathSync(directory); } catch { return path.resolve(directory); }
 }
 
-function resolveSourceLocations({ codex, claude, qwen, dsh, manifest = {}, codexConfig }) {
+function resolveSourceLocations({ codex, claude, qwen, dsh, manifest = {}, codexConfig, allowCodexConfig = true }) {
   const roots = [];
   const seen = new Set();
   for (const [sourceType, fallback] of Object.entries({ codex, claude, qwen, dsh })) {
@@ -29,7 +29,7 @@ function resolveSourceLocations({ codex, claude, qwen, dsh, manifest = {}, codex
       const directory = path.resolve(entry === "default" ? fallback : entry);
       const name = path.basename(directory);
       const archive = sourceType === "codex" && name === "archived_sessions";
-      const configFile = sourceType === "codex" ? (entry === "default" && codexConfig) ||
+      const configFile = sourceType === "codex" && allowCodexConfig ? (entry === "default" && codexConfig) ||
         (["sessions", "archived_sessions"].includes(name) ? path.join(path.dirname(directory), "config.toml") : undefined) : undefined;
       add(directory, archive, configFile);
       if (sourceType === "codex" && name === "sessions") archives.push(path.join(path.dirname(directory), "archived_sessions"));
@@ -55,7 +55,7 @@ let nativeLocations;
 function getNativeLocations() {
   if (nativeLocations) return nativeLocations;
   const options = { codex: config.SESSIONS_DIR, claude: config.CLAUDE_PROJECTS_DIR, qwen: config.QWEN_PROJECTS_DIR, dsh: config.DSH_SESSIONS_DIR,
-    codexConfig: config.CODEX_CONFIG_FILE };
+    codexConfig: config.CODEX_CONFIG_FILE, allowCodexConfig: !config.SAFE_MODE };
   try {
     const manifest = JSON.parse(readSmallFile(config.SOURCE_LOCATIONS_FILE));
     if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) throw new RangeError("Expected a source locations object");

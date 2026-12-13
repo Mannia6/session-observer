@@ -1,4 +1,17 @@
-# Session Observer
+# AI MONITOR V1.2
+
+> AI MONITOR V1.2 is a modified version of [Session Observer](https://github.com/Ax-For/session-observer) by Ax-For, distributed under the original [MIT License](LICENSE). The documentation below describes the original application.
+
+## What this version adds / Co přidává tato verze
+
+Based on [Session Observer](https://github.com/Ax-For/session-observer) at commit `85e84134`. Developed with AI assistance (Claude, Codex).
+
+- Czech user interface / české rozhraní
+- Efektivita agentů: porovnání Codex a Claude Code, zátěž CPU/RAM ([popis](docs/efektivita-agentu.md))
+- Projekty se stavem a živým barevným zvýrazněním běžícího agenta
+- Limity, pracovní výkaz, spuštění z Windows (WSL)
+- Companion: read-only mobile gateway and Android app (separate repository)
+
 
 **A local-first observability workbench for Codex, Claude Code and Qwen Code.** Turn scattered JSONL transcripts into a semantic activity stream, searchable session library, token and cost ledger, and runtime health dashboard - without uploading prompts, tool output, or source paths.
 

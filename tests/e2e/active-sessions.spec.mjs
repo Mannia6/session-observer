@@ -27,15 +27,15 @@ test("active counts roll child agents into main sessions on both pages", async (
   await page.goto("/?tab=sessions");
   await expect(page.locator(".active-sessions-panel__summary strong")).toHaveText("2");
   await expect(page.locator(".active-session-row")).toHaveCount(2);
-  await expect(page.locator(".active-sessions-panel").getByText("含 2 个活跃子 Agent", { exact: true })).toBeVisible();
+  await expect(page.locator(".active-sessions-panel").getByText("Nedávná aktivita podřízených agentů: 2", { exact: true })).toBeVisible();
   expect(await page.locator(".active-session-row__children").evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   await expect(page.locator(".active-sessions-panel")).not.toContainText("代码检查子 Agent");
   await page.screenshot({ path: testInfo.outputPath("active-main-sessions.png") });
 
-  await page.getByRole("radio", { name: "总览", exact: true }).click();
+  await page.getByRole("radio", { name: "Přehled", exact: true }).click();
   await expect(page.locator(".v2-overview-live .mc-active-row")).toHaveCount(2);
-  await expect(page.locator(".v2-overview-live")).toContainText("2 活跃");
-  await expect(page.locator(".v2-overview-live").getByText("含 2 个活跃子 Agent", { exact: true })).toBeVisible();
+  await expect(page.locator(".v2-overview-live")).toContainText("2 nedávných");
+  await expect(page.locator(".v2-overview-live").getByText("Nedávná aktivita podřízených agentů: 2", { exact: true })).toBeVisible();
   await expect(page.locator(".v2-overview-live")).not.toContainText("代码检查子 Agent");
   await page.locator(".v2-overview-live").screenshot({ path: testInfo.outputPath("overview-main-sessions.png") });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

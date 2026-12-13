@@ -5,6 +5,7 @@ import "./styles/workbench.css";
 import "./styles/v2.css";
 import "./styles/trace-workspaces.css";
 import "./styles/product.css";
+import "./styles/efficiency.css";
 
 import React from "react";
 import ReactDOM from "react-dom/client";

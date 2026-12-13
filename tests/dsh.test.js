@@ -18,6 +18,13 @@ const start = event("step/start", 2, -2000);
 const answer = event("assistant/message", 3, 0, { message: { id: "response-id", source: { model: "deepseek-v4-pro" }, content: [{ type: "text", text: "DSH answer" }] },
   usage: { inputTokens: 20, cacheReadTokens: 80, cacheWriteTokens: 4, outputTokens: 30 } });
 
+test("DSH preserves original conversation text and localizes only an empty-input placeholder", () => {
+  const context = {};
+  parseDshLineToEvent(header, context);
+  assert.equal(parseDshLineToEvent(event("user/message", 1, -4000, { content: "(无文本输入)" }), context)[0].content, "(无文本输入)");
+  assert.equal(parseDshLineToEvent(event("user/message", 2, -3000, { content: [] }), context)[0].content, "(Bez textového vstupu)");
+});
+
 test("DSH snapshots unwrap events, discard inherited turns and account for cached input once", () => {
   const copied = { ...answer, time: now - 40_000, seq: 0 };
   const events = parseDshLineToEvent({ type: "snapshot", header, records: [copied, { type: "event", event: prompt }, start, answer] }, { sourceFile: "session.v4.jsonl.zstd" });

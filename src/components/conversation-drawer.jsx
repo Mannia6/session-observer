@@ -60,16 +60,16 @@ export function ConversationDrawer({
     ? Math.min(100, Math.round((Number(page.loaded) / Number(page.total)) * 100))
     : 0;
   const headerProgressText = Number(page.total) > 0
-    ? `${hasMore ? "已载入最近" : "已载入"} ${formatNumber(page.loaded)} / 共 ${formatNumber(page.total)} 条事件`
+    ? `${hasMore ? "Načteno posledních" : "Načteno"} ${formatNumber(page.loaded)} / celkem ${formatNumber(page.total)} událostí`
     : loading
-      ? "正在准备会话内容…"
-      : "尚未加载事件";
+      ? "Příprava obsahu relace…"
+      : "Události zatím nejsou načteny";
   const progressText = loadingMore
-    ? `正在加载更早内容 · 当前 ${formatNumber(page.loaded)} / ${formatNumber(page.total)}`
+    ? `Načítání starších záznamů · aktuálně ${formatNumber(page.loaded)} / ${formatNumber(page.total)}`
     : hasMore
-      ? `当前仅载入最近 ${formatNumber(page.loaded)} / ${formatNumber(page.total)} 条事件`
+      ? `Načteny pouze poslední ${formatNumber(page.loaded)} / ${formatNumber(page.total)} událostí`
       : page.loaded > 0
-        ? `已加载全部 ${formatNumber(page.loaded)} 条`
+        ? `Načteno všech ${formatNumber(page.loaded)} záznamů`
         : "";
 
   useEffect(() => {
@@ -179,7 +179,7 @@ export function ConversationDrawer({
       onClose={onClose}
       position="right"
       size="48rem"
-      title="会话对话"
+      title="Konverzace relace"
       padding="lg"
       classNames={{ body: "drawer-body" }}
     >
@@ -191,15 +191,15 @@ export function ConversationDrawer({
                 {platformLabel(session.sourceType)}
               </Badge>
               <Badge radius="xl" variant="light" color="gray">
-                {session.models?.[0] || "unknown"}
+                {session.models?.[0] || "Neznámý model"}
               </Badge>
             </Group>
-            <Title order={3}>{session.title || "未命名会话"}</Title>
+            <Title order={3}>{session.titleSource === "empty" ? "Nepojmenovaná relace" : session.title || "Nepojmenovaná relace"}</Title>
             <Text className="drawer-subtitle">{session.cwd}</Text>
             {hasProgress ? (
-              <div className="conversation-progress" aria-label="会话进度">
+              <div className="conversation-progress" aria-label="Průběh načítání relace">
                 <Group justify="space-between" align="center" gap="xs" wrap="wrap">
-                  <Text className="conversation-progress__label">会话进度</Text>
+                  <Text className="conversation-progress__label">Průběh načítání relace</Text>
                   <Text className="conversation-progress__meta">{headerProgressText}</Text>
                 </Group>
                 <Progress
@@ -219,14 +219,14 @@ export function ConversationDrawer({
                 leftSection={<IconCopy size={14} />}
                 onClick={() => onCopySessionId?.(session.sessionId)}
               >
-                复制会话 ID · {shortSessionId(session.sessionId)}
+                Kopírovat ID relace · {shortSessionId(session.sessionId)}
               </Button>
             </Group>
             {turns.length > 0 ? (
-              <div className="conversation-search" aria-label="对话搜索">
+              <div className="conversation-search" aria-label="Hledání v konverzaci">
                 <TextInput
-                  label="搜索对话内容或回合"
-                  placeholder="输入关键词、工具名或回合号"
+                  label="Hledat v konverzaci nebo kolech"
+                  placeholder="Zadejte text, název nástroje nebo číslo kola"
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.currentTarget.value)}
                   size="xs"
@@ -237,9 +237,9 @@ export function ConversationDrawer({
                   <Text className="conversation-search__meta">
                     {searchQuery.trim()
                       ? activeSearchMatch
-                        ? `命中 ${formatNumber(selectedSearchIndex + 1)} / ${formatNumber(searchMatches.length)} · 第 ${formatNumber(activeSearchMatch.turnIndex)} 轮 · ${activeSearchMatch.label}`
-                        : "无匹配结果"
-                      : "可搜索用户消息、助手回复、工具名、工具参数和回合号"}
+                        ? `Shoda ${formatNumber(selectedSearchIndex + 1)} / ${formatNumber(searchMatches.length)} · kolo ${formatNumber(activeSearchMatch.turnIndex)} · ${activeSearchMatch.label}`
+                        : "Žádné shody"
+                      : "Lze hledat ve zprávách, odpovědích, nástrojích, jejich parametrech a číslech kol"}
                   </Text>
                   <Group gap={6} wrap="nowrap">
                     <Button
@@ -250,7 +250,7 @@ export function ConversationDrawer({
                       disabled={searchMatches.length <= 1}
                       onClick={() => jumpToSearchMatch(-1)}
                     >
-                      上一处
+                      Předchozí shoda
                     </Button>
                     <Button
                       variant="light"
@@ -260,7 +260,7 @@ export function ConversationDrawer({
                       disabled={searchMatches.length <= 1}
                       onClick={() => jumpToSearchMatch(1)}
                     >
-                      下一处
+                      Další shoda
                     </Button>
                     {searchQuery ? (
                       <Button
@@ -270,7 +270,7 @@ export function ConversationDrawer({
                         color="gray"
                         onClick={() => setSearchQuery("")}
                       >
-                        清除
+                        Vymazat
                       </Button>
                     ) : null}
                   </Group>
@@ -281,10 +281,10 @@ export function ConversationDrawer({
               </div>
             ) : null}
             {turns.length > 1 ? (
-              <div className="conversation-turn-nav" aria-label="回合导航">
+              <div className="conversation-turn-nav" aria-label="Navigace mezi koly">
                 <Group className="conversation-turn-nav__controls" align="flex-end" justify="space-between" gap="sm">
                   <Select
-                    label="回合导航"
+                    label="Navigace mezi koly"
                     value={selectedTurnValue}
                     onChange={(value) => {
                       if (value) jumpToTurn(value);
@@ -304,7 +304,7 @@ export function ConversationDrawer({
                       disabled={currentTurnIndex <= 0}
                       onClick={() => jumpByTurn(-1)}
                     >
-                      上一轮
+                      Předchozí kolo
                     </Button>
                     <Button
                       variant="light"
@@ -314,27 +314,27 @@ export function ConversationDrawer({
                       disabled={currentTurnIndex >= turns.length - 1}
                       onClick={() => jumpByTurn(1)}
                     >
-                      下一轮
+                      Další kolo
                     </Button>
                   </Group>
                 </Group>
                 <Text className="conversation-turn-nav__meta">
-                  已渲染 {formatNumber(visibleTurns.length)} / {formatNumber(turns.length)} 轮
+                  Zobrazeno {formatNumber(visibleTurns.length)} / {formatNumber(turns.length)} kol
                   {turns.length > visibleTurns.length
-                    ? ` · 当前范围 ${formatNumber(visibleTurnStart + 1)}-${formatNumber(visibleTurnEnd)}`
+                    ? ` · Aktuální rozsah ${formatNumber(visibleTurnStart + 1)}-${formatNumber(visibleTurnEnd)}`
                     : ""}
-                  {loadingMore ? " · 正在补齐更早回合" : ""}
+                  {loadingMore ? " · Načítání starších kol" : ""}
                 </Text>
                 <div className="conversation-turn-scrubber">
                   <Group justify="space-between" align="center" gap="xs">
-                    <Text className="conversation-turn-scrubber__label">拖动定位回合</Text>
+                    <Text className="conversation-turn-scrubber__label">Tažením vyberte kolo</Text>
                     <Text className="conversation-turn-scrubber__value">
-                      第 {formatNumber(currentTurnIndex + 1)} / {formatNumber(turns.length)} 轮
+                      Kolo {formatNumber(currentTurnIndex + 1)} / {formatNumber(turns.length)} kol
                     </Text>
                   </Group>
                   <Slider
-                    aria-label="拖动定位回合"
-                    thumbLabel="拖动定位回合"
+                    aria-label="Tažením vyberte kolo"
+                    thumbLabel="Tažením vyberte kolo"
                     min={1}
                     max={Math.max(1, turns.length)}
                     step={1}
@@ -342,7 +342,7 @@ export function ConversationDrawer({
                     onChange={setScrubberValue}
                     onChangeEnd={jumpToTurnNumber}
                     disabled={turns.length <= 1}
-                    label={(value) => `第 ${formatNumber(value)} 轮`}
+                    label={(value) => `Kolo ${formatNumber(value)}`}
                     size="sm"
                     color="blue"
                     className="conversation-turn-scrubber__control"
@@ -362,13 +362,13 @@ export function ConversationDrawer({
               <Stack gap="sm">
                 {loading ? (
                   <Paper radius="xl" p="lg" className="conversation-state">
-                    <Text>正在加载会话事件…</Text>
+                    <Text>Načítání událostí relace…</Text>
                   </Paper>
                 ) : null}
 
                 {!loading && turns.length === 0 ? (
                   <Paper radius="xl" p="lg" className="conversation-state">
-                    <Text>当前会话没有可显示的对话内容。</Text>
+                    <Text>V relaci není konverzace k zobrazení.</Text>
                   </Paper>
                 ) : null}
 
@@ -384,7 +384,7 @@ export function ConversationDrawer({
                         loading={loadingMore}
                         onClick={onLoadMore}
                       >
-                        加载更早内容
+                        Načíst starší záznamy
                       </Button>
                     </Group>
                   </Paper>
@@ -394,7 +394,7 @@ export function ConversationDrawer({
                   <Paper radius="xl" p="sm" className="conversation-more conversation-window-more">
                     <Group justify="space-between" align="center" wrap="wrap" gap="xs">
                       <Text className="conversation-more__status">
-                        当前显示第 {formatNumber(visibleTurnStart + 1)}-{formatNumber(visibleTurnEnd)} 轮
+                        Aktuálně zobrazena kola {formatNumber(visibleTurnStart + 1)}–{formatNumber(visibleTurnEnd)}
                       </Text>
                       <Button
                         variant="subtle"
@@ -403,7 +403,7 @@ export function ConversationDrawer({
                         color="blue"
                         onClick={revealMoreTurns}
                       >
-                        显示更早回合
+                        Zobrazit starší kola
                       </Button>
                     </Group>
                   </Paper>
@@ -450,9 +450,9 @@ function buildConversationSearchMatches(turns, query) {
         id: `${turn.id}-turn-number`,
         turnId: turn.id,
         turnIndex: turn.index,
-        label: "回合",
+        label: "Kolo",
         query: rawQuery,
-        snippet: `第 ${turn.index} 轮`,
+        snippet: `Kolo ${turn.index}`,
       });
       return;
     }
@@ -480,22 +480,22 @@ function collectSearchableEntries(turn) {
   return [
     ...turn.userMessages.map((entry) => ({
       id: entry.id,
-      label: "用户",
+      label: "Uživatel",
       text: entry.content,
     })),
     ...turn.assistantMessages.map((entry) => ({
       id: entry.id,
-      label: "助手",
+      label: "Asistent",
       text: entry.content,
     })),
     ...turn.toolEntries.map((entry) => ({
       id: entry.id,
-      label: entry.phase === "input" ? "工具调用" : "工具结果",
+      label: entry.phase === "input" ? "Volání nástroje" : "Výsledek nástroje",
       text: `${entry.toolName}\n${stringifySearchableDisplay(entry.display)}`,
     })),
     ...turn.thinkingEntries.map((entry) => ({
       id: entry.id,
-      label: "思考",
+      label: "Uvažování",
       text: entry.content,
     })),
   ];
@@ -547,14 +547,14 @@ export function ConversationTurn({ turn, searchMatch, setTurnRef, hideHeader = f
     <section ref={setTurnRef} className={`conversation-turn ${searchMatch ? "is-search-match" : ""}`}>
       {!hideHeader ? <div className="conversation-turn__head">
         <Group gap="xs" wrap="wrap">
-          <Badge radius="xl" variant="light" color="blue">第 {turn.index} 轮</Badge>
-          {searchMatch ? <Badge radius="xl" variant="light" color="yellow">当前搜索命中</Badge> : null}
+          <Badge radius="xl" variant="light" color="blue">Kolo {turn.index}</Badge>
+          {searchMatch ? <Badge radius="xl" variant="light" color="yellow">Shoda s hledáním</Badge> : null}
           <Text className="conv-meta">{formatFullDateTime(turn.startedAt)}</Text>
         </Group>
         {hasTools ? (
           <Text className={`conversation-turn__tool-count ${turn.toolSummary.errors ? "is-error" : ""}`}>
-            工具 {turn.toolSummary.total}
-            {turn.toolSummary.errors ? ` · 错误 ${turn.toolSummary.errors}` : ""}
+            Nástroje {turn.toolSummary.total}
+            {turn.toolSummary.errors ? ` · chyby ${turn.toolSummary.errors}` : ""}
           </Text>
         ) : null}
       </div> : null}
@@ -582,7 +582,7 @@ export function ConversationTurn({ turn, searchMatch, setTurnRef, hideHeader = f
               event.preventDefault();
               setToolsOpen((current) => !current);
             }}>
-              <span>工具活动</span>
+              <span>Aktivita nástrojů</span>
               <small>
                 {toolSummaryText(turn)}
               </small>
@@ -607,7 +607,7 @@ export function ConversationTurn({ turn, searchMatch, setTurnRef, hideHeader = f
               event.preventDefault();
               setThinkingOpen((current) => !current);
             }}>
-              思考过程 · {turn.thinkingEntries.length} 条
+              Průběh uvažování · {turn.thinkingEntries.length} záznamů
             </summary>
             {thinkingOpen ? (
               <Stack gap="sm" mt="sm">
@@ -660,11 +660,11 @@ function DialogueBody({ entry, highlightQuery }) {
   const content = body ? (entry.role === "user" ? parseConversationMessageContent(body.content).content : body.content) : entry.content;
   return <div ref={element} className="conv-message-body">
     <MarkdownOrPlainText content={content} highlightQuery={highlightQuery} />
-    {entry.contentTruncated ? <Group gap="xs" mt={6} aria-label="正文读取状态">
-      {body ? <Text size="xs" c="dimmed">{formatNumber(body.offset + 1)}–{formatNumber(body.nextOffset)} / {formatNumber(body.totalLength)} 字符</Text> : null}
-      {!body ? <Button size="compact-xs" variant="subtle" loading={loading} onClick={() => load()}>读取完整正文</Button> : null}
-      {body?.offset > 0 ? <Button size="compact-xs" variant="subtle" loading={loading} onClick={() => load(Math.max(0, body.offset - 65536))}>上一段</Button> : null}
-      {body?.hasMore ? <Button size="compact-xs" variant="subtle" loading={loading} onClick={() => load(body.nextOffset)}>下一段</Button> : null}
+    {entry.contentTruncated ? <Group gap="xs" mt={6} aria-label="Stav načítání obsahu">
+      {body ? <Text size="xs" c="dimmed">{formatNumber(body.offset + 1)}–{formatNumber(body.nextOffset)} / {formatNumber(body.totalLength)} znaků</Text> : null}
+      {!body ? <Button size="compact-xs" variant="subtle" loading={loading} onClick={() => load()}>Načíst celý obsah</Button> : null}
+      {body?.offset > 0 ? <Button size="compact-xs" variant="subtle" loading={loading} onClick={() => load(Math.max(0, body.offset - 65536))}>Předchozí část</Button> : null}
+      {body?.hasMore ? <Button size="compact-xs" variant="subtle" loading={loading} onClick={() => load(body.nextOffset)}>Další část</Button> : null}
       {error ? <Text size="xs" c="red" role="alert">{error}</Text> : null}
     </Group> : null}
   </div>;
@@ -679,7 +679,7 @@ export function ConversationEntry({ entry, highlightQuery = "", compact = false,
           <div className="conv-tool-head">
             <Group gap="xs">
               <Badge radius="xl" variant="light" color="gray">{entry.toolName}</Badge>
-              <Text className="conv-meta">{entry.phase === "input" ? "工具调用" : "工具结果"}</Text>
+              <Text className="conv-meta">{entry.phase === "input" ? "Volání nástroje" : "Výsledek nástroje"}</Text>
             </Group>
             <Text className="conv-meta">{formatFullDateTime(entry.time)}</Text>
           </div>
@@ -695,7 +695,7 @@ export function ConversationEntry({ entry, highlightQuery = "", compact = false,
         <div className="conv-avatar conv-avatar--thinking">💭</div>
         <div className="conv-surface conv-surface--thinking">
           <details className="conv-disclosure">
-            <summary>思考过程</summary>
+            <summary>Průběh uvažování</summary>
             <pre className="conv-code conv-code--thinking">
               <HighlightedText value={entry.content} query={highlightQuery} />
             </pre>
@@ -708,7 +708,7 @@ export function ConversationEntry({ entry, highlightQuery = "", compact = false,
 
   const isUser = entry.role === "user";
   const grouped = compact ? continued : entry.grouped;
-  const speaker = isUser ? "用户" : (compact && entry.agentPrefix) || "Agent";
+  const speaker = isUser ? "Uživatel" : (compact && entry.agentPrefix) || "Agent";
   const showSpeaker = compact ? !continued : !isUser;
   const fullTime = formatFullDateTime(entry.time);
   return (
@@ -716,7 +716,7 @@ export function ConversationEntry({ entry, highlightQuery = "", compact = false,
       <div className={`conv-avatar conv-avatar--${entry.role}`} aria-hidden="true">{isUser ? "U" : "A"}</div>
       <div
         className={`conv-surface conv-surface--${entry.role}`}
-        aria-label={isUser ? "用户消息" : "Agent 消息"}
+        aria-label={isUser ? "Zpráva uživatele" : "Zpráva agenta"}
       >
         <div className={`conv-message-head${isUser ? " conv-message-head--user" : ""}`}>
           {showSpeaker ? <Text className="conv-role-label" title={compact ? speaker : undefined}>{speaker}</Text> : null}
@@ -730,14 +730,14 @@ export function ConversationEntry({ entry, highlightQuery = "", compact = false,
         ) : null}
         <DialogueBody entry={entry} highlightQuery={highlightQuery} />
         {entry.attachments?.length ? (
-          <div className="conv-attachments" aria-label="图片附件">
+          <div className="conv-attachments" aria-label="Obrázková příloha">
             {entry.attachments.map((attachment) => (
               <div className="conv-attachment" key={`${attachment.name}-${attachment.path}`}>
                 <IconPhoto size={15} stroke={1.8} aria-hidden="true" />
                 <span>
                   <strong>{attachment.name}</strong>
                   <small>
-                    图片附件{attachment.sourceLength ? ` · 原始记录 ${formatBytes(attachment.sourceLength)}` : ""}
+                    Obrázková příloha{attachment.sourceLength ? ` · Původní záznam ${formatBytes(attachment.sourceLength)}` : ""}
                   </small>
                 </span>
               </div>
@@ -752,16 +752,16 @@ export function ConversationEntry({ entry, highlightQuery = "", compact = false,
 function turnLabel(turn) {
   const source = turn.userMessages[0]?.content
     || turn.assistantMessages[0]?.content
-    || "会话片段";
+    || "Část relace";
   return String(source).trim().replace(/\s+/g, " ").slice(0, 32);
 }
 
 function toolSummaryText(turn) {
   const labels = turn.toolSummary.labels.length > 0
     ? turn.toolSummary.labels.slice(0, 4).join(" / ")
-    : "无工具名称";
-  const suffix = turn.toolSummary.errors > 0 ? ` · ${turn.toolSummary.errors} 个错误` : "";
-  return `${turn.toolSummary.total} 项 · ${labels}${suffix}`;
+    : "Nástroj bez názvu";
+  const suffix = turn.toolSummary.errors > 0 ? ` · ${turn.toolSummary.errors} chyb` : "";
+  return `${turn.toolSummary.total} položek · ${labels}${suffix}`;
 }
 
 function ToolDisplay({ entry, highlightQuery = "" }) {
@@ -801,9 +801,9 @@ function ToolDisplay({ entry, highlightQuery = "" }) {
   if (display.type === "diff") {
     return (
       <details className="conv-disclosure">
-        <summary>{display.title || "文件变更"}</summary>
+        <summary>{display.title || "Změny souborů"}</summary>
         <div className="conv-diff-shell">
-          <div className={`conv-diff-badge conv-diff-badge--${display.badgeTone || "warning"}`}>{display.badge}</div>
+          <div className={`conv-diff-badge conv-diff-badge--${display.badgeTone || "warning"}`}>{display.badge === "New" ? "Nový" : display.badge === "Edit" ? "Úprava" : display.badge}</div>
           {display.filePath ? <Text className="conv-meta">{display.filePath}</Text> : null}
           {display.oldContent ? (
             <pre className="conv-code conv-code--muted">
@@ -823,7 +823,7 @@ function ToolDisplay({ entry, highlightQuery = "" }) {
   if (display.type === "file-list") {
     return (
       <details className="conv-disclosure">
-        <summary>{display.title || "匹配结果"}</summary>
+        <summary>{display.title || "Výsledky hledání"}</summary>
         <Stack gap={4} mt="sm">
           {(display.items || []).map((item) => (
             <Text key={item} className="conv-file-item">
@@ -838,7 +838,7 @@ function ToolDisplay({ entry, highlightQuery = "" }) {
   if (display.type === "json") {
     return (
       <details className="conv-disclosure">
-        <summary>{display.title || "工具参数"}</summary>
+        <summary>{display.title || "Parametry nástroje"}</summary>
         {highlightQuery ? (
           <pre className="conv-code">
             <HighlightedText value={display.content || "-"} query={highlightQuery} />
@@ -853,7 +853,7 @@ function ToolDisplay({ entry, highlightQuery = "" }) {
   if (display.type === "markdown") {
     return (
       <details className="conv-disclosure">
-        <summary>{display.title || "展开内容"}</summary>
+        <summary>{display.title || "Rozbalit obsah"}</summary>
         <div className="conv-disclosure__body">
           <MarkdownOrPlainText content={display.content} highlightQuery={highlightQuery} />
         </div>
@@ -871,7 +871,7 @@ function ToolDisplay({ entry, highlightQuery = "" }) {
 
   return (
     <details className="conv-disclosure">
-      <summary>{display.title || "展开内容"}</summary>
+      <summary>{display.title || "Rozbalit obsah"}</summary>
       <pre className="conv-code">
         <HighlightedText value={display.content || "-"} query={highlightQuery} />
       </pre>
@@ -894,10 +894,10 @@ function MarkdownOrPlainText({ content, highlightQuery = "" }) {
         </Text>
         <Group justify="space-between" gap="xs" mt="sm">
           <Text className="conv-message-preview__meta">
-            内容较长，已显示预览 · {formatNumber(value.length)} 字符
+            Obsah je dlouhý; zobrazuje se náhled · {formatNumber(value.length)} znaků
           </Text>
           <Button variant="subtle" size="xs" radius="xl" color="blue" onClick={() => setExpanded(true)}>
-            展开完整内容
+            Zobrazit celý obsah
           </Button>
         </Group>
       </div>
@@ -975,12 +975,28 @@ function MarkdownContent({ content }) {
               {children}
             </a>
           ),
+          img: MarkdownImage,
         }}
       >
         {value}
       </ReactMarkdown>
     </div>
   );
+}
+
+function MarkdownImage({ src, alt, title }) {
+  if (src) {
+    try {
+      const { href, origin } = window.location;
+      const image = new URL(src, href);
+      if (image.origin === origin && /^https?:$/.test(image.protocol) && !image.username && !image.password) {
+        return <img src={image.href} alt={alt} title={title} />;
+      }
+    } catch {
+      // Invalid image URLs are shown as text.
+    }
+  }
+  return <small className="conv-markdown-image-blocked">Obrázek byl zablokován{alt ? ` (${alt})` : ""}.</small>;
 }
 
 function JsonBlock({ content }) {

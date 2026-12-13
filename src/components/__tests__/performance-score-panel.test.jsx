@@ -10,13 +10,13 @@ const baseline = { status: "ready", today: "2026-11-07", generatedAt: 1, models:
 test("shows the current score, pooled baseline, deviation and component coverage", () => {
   const refresh = vi.fn();
   render(<MantineProvider><PerformanceScorePanel live={live} baseline={baseline} fresh onRefresh={refresh} /></MantineProvider>);
-  expect(screen.getByTestId("performance-current")).toHaveTextContent("1,200");
-  expect(screen.getByTestId("performance-baseline")).toHaveTextContent("1,000");
+  expect(screen.getByTestId("performance-current")).toHaveTextContent("1 200");
+  expect(screen.getByTestId("performance-baseline")).toHaveTextContent("1 000");
   expect(screen.getByTestId("performance-comparison")).toHaveTextContent("+20%");
-  expect(screen.getByText("5 次有效响应 · 暂定评分")).toBeInTheDocument();
-  fireEvent.click(screen.getByText("查看 7 项指标与历史基线"));
-  expect(screen.getByText("50 tok/s")).toBeInTheDocument(); expect(screen.getByText("样本不足")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "更新基线" })); expect(refresh).toHaveBeenCalledOnce();
+  expect(screen.getByText("5 platných odpovědí · předběžné skóre")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Zobrazit 7 ukazatelů a historický základ"));
+  expect(screen.getByText("50 tok/s")).toBeInTheDocument(); expect(screen.getByText("Nedostatek vzorků")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Aktualizovat základ" })); expect(refresh).toHaveBeenCalledOnce();
 });
 test("a stale day, missing baseline or disconnected stream never creates a comparison", () => {
   const { rerender } = render(<MantineProvider><PerformanceScorePanel live={live} baseline={{ ...baseline, today: "2026-11-06" }} fresh /></MantineProvider>);
@@ -28,8 +28,8 @@ test("a stale day, missing baseline or disconnected stream never creates a compa
 });
 test("empty samples and failed scans provide explicit states and a retry action", () => {
   render(<MantineProvider><PerformanceScorePanel live={{ agents: [] }} baseline={{ status: "error", error: "扫描失败", models: [] }} onRefresh={() => {}} fresh /></MantineProvider>);
-  expect(screen.getByText("样本不足 · 0 / 3 次有效响应")).toBeInTheDocument();
-  fireEvent.click(screen.getByText("查看 7 项指标与历史基线"));
+  expect(screen.getByText("Nedostatek vzorků · 0 / 3 platné odpovědi")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Zobrazit 7 ukazatelů a historický základ"));
   expect(screen.getByRole("alert")).toHaveTextContent("扫描失败");
-  expect(screen.getByRole("button", { name: "重试更新" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Zkusit znovu" })).toBeEnabled();
 });

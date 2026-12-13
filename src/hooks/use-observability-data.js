@@ -16,6 +16,7 @@ const EMPTY_OBSERVABILITY_PAYLOAD = {
 export function useObservabilityData({ dataSource, localEvents, notify, enabled = true, view }) {
   const requestId = useRef(0);
   const controllerRef = useRef(null);
+  const loadingRef = useRef(false);
   const rebuildingRef = useRef(false);
   const [observabilityPayload, setObservabilityPayload] = useState(EMPTY_OBSERVABILITY_PAYLOAD);
   const [loadingObservability, setLoadingObservability] = useState(false);
@@ -28,8 +29,9 @@ export function useObservabilityData({ dataSource, localEvents, notify, enabled 
     summary: buildObservabilitySummary(localEvents || []),
   }), [dataSource, localEvents]);
 
-  const loadObservability = useCallback(async () => {
+  const loadObservability = useCallback(async ({ background = false } = {}) => {
     if (rebuildingRef.current) return null;
+    if (background && loadingRef.current) return null;
     if (dataSource !== "server") {
       startTransition(() => {
         setObservabilityPayload(localPayload);
@@ -41,6 +43,7 @@ export function useObservabilityData({ dataSource, localEvents, notify, enabled 
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
+    loadingRef.current = true;
     setObservabilityError("");
     setLoadingObservability(true);
     try {
@@ -58,13 +61,16 @@ export function useObservabilityData({ dataSource, localEvents, notify, enabled 
       if (currentRequestId !== requestId.current) return null;
       setObservabilityError(String(error.message || error));
       notify({
-        title: "可观测数据加载失败",
+        title: "Načtení přehledu selhalo",
         message: String(error.message || error),
         color: "red",
       });
       return null;
     } finally {
-      if (currentRequestId === requestId.current) setLoadingObservability(false);
+      if (currentRequestId === requestId.current) {
+        loadingRef.current = false;
+        setLoadingObservability(false);
+      }
     }
   }, [dataSource, localPayload, notify, view]);
 
@@ -86,15 +92,15 @@ export function useObservabilityData({ dataSource, localEvents, notify, enabled 
       });
       const result = payload?.recalculation || {};
       notify({
-        title: "历史 Token 已重新计算",
-        message: `已重新扫描 ${Number(result.scannedFiles || 0).toLocaleString()} 个文件，用时 ${(Number(result.durationMs || 0) / 1000).toFixed(1)} 秒。`,
+        title: "Historické tokeny byly přepočítány",
+        message: `Znovu načteno ${Number(result.scannedFiles || 0).toLocaleString("cs-CZ")} souborů za ${(Number(result.durationMs || 0) / 1000).toLocaleString("cs-CZ", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s.`,
         color: "teal",
       });
       return payload;
     } catch (error) {
       if (error.name === "AbortError") return null;
       notify({
-        title: "历史 Token 重新计算失败",
+        title: "Přepočet historických tokenů selhal",
         message: String(error.message || error),
         color: "red",
       });
@@ -102,6 +108,7 @@ export function useObservabilityData({ dataSource, localEvents, notify, enabled 
     } finally {
       rebuildingRef.current = false;
       if (currentRequestId === requestId.current) {
+        loadingRef.current = false;
         setLoadingObservability(false);
         setRecalculatingObservability(false);
       }

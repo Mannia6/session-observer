@@ -17,23 +17,23 @@ test("subagents are hidden by default but remain searchable and navigable", asyn
 
   await page.goto("/?tab=sessions");
   await expect(page.locator(".session-row")).toHaveCount(1);
-  await expect(page.locator(".command-deck__summary")).toHaveText("1 会话");
-  await expect(page.locator(".session-row")).toContainText("2 个子 Agent");
+  await expect(page.locator(".command-deck__summary")).toHaveText("1 relací");
+  await expect(page.locator(".session-row")).toContainText("Podřízených agentů: 2");
   await page.locator(".session-row__main").first().click();
   await page.locator(".session-relations summary").click();
   await expect(page.locator(".session-relations__list button")).toHaveCount(2);
   await page.screenshot({ path: testInfo.outputPath("main-session-family.png") });
   await page.locator(".session-relations__list button").filter({ hasText: "检索子 Agent" }).click();
   await expect(page).toHaveURL(new RegExp(`session=${childId}`));
-  await expect(page.getByRole("button", { name: /返回父会话/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Zpět na nadřazenou relaci/ })).toBeVisible();
   expect(await page.locator(".session-query-actions .mantine-Button-label").evaluateAll((labels) => labels.every((label) => label.scrollWidth <= label.clientWidth + 1))).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("child-detail.png") });
-  await page.getByRole("button", { name: /返回父会话/ }).click();
+  await page.getByRole("button", { name: /Zpět na nadřazenou relaci/ }).click();
   await expect(page).toHaveURL(/session=demo-session/);
 
-  await page.locator(".session-scope-toolbar label").filter({ hasText: /^全部$/ }).click();
+  await page.locator(".session-scope-toolbar label").filter({ hasText: /^Vše$/ }).click();
   await expect(page.locator(".session-row")).toHaveCount(3);
-  await page.locator(".session-scope-toolbar label").filter({ hasText: /^子 Agent$/ }).click();
+  await page.locator(".session-scope-toolbar label").filter({ hasText: /^Podřízení agenti$/ }).click();
   await expect(page.locator(".session-row")).toHaveCount(2);
   await expect(page).toHaveURL(/agents=children/);
   await page.reload();
@@ -42,16 +42,16 @@ test("subagents are hidden by default but remain searchable and navigable", asyn
 
   await page.goto("/?tab=stream");
   await expect(page.locator(".session-rail__item")).toHaveCount(1);
-  await page.getByRole("textbox", { name: "搜索", exact: true }).fill("子任务唯一关键词");
-  await page.getByRole("button", { name: "搜索", exact: true }).click();
+  await page.getByRole("textbox", { name: "Hledat", exact: true }).fill("子任务唯一关键词");
+  await page.getByRole("button", { name: "Hledat", exact: true }).click();
   const hit = page.locator(".event-row__open").filter({ hasText: "子任务唯一关键词" });
   await expect(hit).toBeVisible();
   await expect(page.locator(".session-rail__item")).toHaveCount(1);
-  await expect(page.locator(".session-rail__metrics")).toContainText("子 Agent");
+  await expect(page.locator(".session-rail__metrics")).toContainText("Podřízený agent");
   await hit.click();
   await expect(page).toHaveURL(new RegExp(`session=${childId}`));
-  await expect(page.getByRole("button", { name: /返回父会话/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "返回搜索结果" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Zpět na nadřazenou relaci/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Zpět na výsledky hledání" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("child-search-context.png") });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

@@ -49,18 +49,18 @@ export function ChartPlot({ option, height, label }) {
 
 function ChartDataTable({ data, kind, metric, height, label }) {
   const isCost = metric === "cost";
-  const headers = kind === "activity" ? ["时间", "事件", "Token"]
-    : isCost ? ["时间", "Token", "成本估算 (USD)"] : ["时间", ...PLATFORM_OPTIONS.map(({ label }) => label), "其他", "合计 Token"];
+  const headers = kind === "activity" ? ["Čas", "Události", "Token"]
+    : isCost ? ["Čas", "Token", "Odhad nákladů (USD)"] : ["Čas", ...PLATFORM_OPTIONS.map(({ label }) => label), "Ostatní", "Tokeny celkem"];
   return (
-    <div className="data-chart__table" style={{ height }} tabIndex={0} aria-label={`${label}数据明细`}>
+    <div className="data-chart__table" style={{ height }} tabIndex={0} aria-label={`${label} · podrobnosti dat`}>
       <Table stickyHeader striped highlightOnHover>
-        <Table.Caption>{label} · 精确数值</Table.Caption>
+        <Table.Caption>{label} · Přesné hodnoty</Table.Caption>
         <Table.Thead><Table.Tr>{headers.map((heading) => <Table.Th key={heading}>{heading}</Table.Th>)}</Table.Tr></Table.Thead>
         <Table.Tbody>{data.map((row, index) => {
           const parts = platformValues(row);
           const amount = pricedAmount(row);
           const values = kind === "activity" ? [row.events, row.tokens]
-            : isCost ? [row.tokens, amount == null ? "未计价" : `$${Number(amount).toFixed(4)}`]
+            : isCost ? [row.tokens, amount == null ? "Neoceněno" : `${Number(amount).toLocaleString("cs-CZ", { minimumFractionDigits: 4, maximumFractionDigits: 4 })} USD`]
               : [...PLATFORM_OPTIONS.map(({ value }) => parts[value]), parts.other, row.tokens];
           return <Table.Tr key={`${row.time || row.label}-${index}`}>
             <Table.Td>{row.label}</Table.Td>
@@ -80,9 +80,9 @@ export function DataChart({ data, kind, metric, total, label, height = 260, test
   const canInspect = kind !== "composition";
   return (
     <div className={`data-chart data-chart--${kind}`} data-testid={testId}>
-      {canInspect ? <Tooltip label={table ? "返回图表" : "查看数据明细"}>
+      {canInspect ? <Tooltip label={table ? "Zpět na graf" : "Zobrazit podrobnosti dat"}>
         <ActionIcon className="data-chart__view" variant="subtle" color="gray" size="sm"
-          aria-label={table ? "返回图表" : "查看数据明细"} aria-pressed={table} onClick={() => setTable((value) => !value)}>
+          aria-label={table ? "Zpět na graf" : "Zobrazit podrobnosti dat"} aria-pressed={table} onClick={() => setTable((value) => !value)}>
           {table ? <IconChartBar size={16} /> : <IconTable size={16} />}
         </ActionIcon>
       </Tooltip> : null}

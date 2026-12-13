@@ -11,19 +11,19 @@ const data = { measured: 10, estimated: 20, generating: 1, tools: 0, unknown: 0,
 test("shows live components and phases, reveals idle sessions and opens the selected session", () => {
   const open = vi.fn();
   render(<MantineProvider><LiveSpeedView data={data} status="connected" onOpenSessionDetail={open} /></MantineProvider>);
-  expect(screen.getByTestId("live-speed-total")).toHaveTextContent("30.0");
-  expect(screen.getByText("实测 10.0 · 估算 20.0")).toBeInTheDocument();
+  expect(screen.getByTestId("live-speed-total")).toHaveTextContent("30,0");
+  expect(screen.getByText("Naměřeno 10,0 · odhad 20,0")).toBeInTheDocument();
   expect(screen.queryByText("会话 B")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByLabelText("显示空闲")); expect(screen.getByText("会话 B")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "查看会话 会话 A" })); expect(open).toHaveBeenCalledWith(data.agents[0]);
+  fireEvent.click(screen.getByLabelText("Zobrazit nečinné")); expect(screen.getByText("会话 B")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Zobrazit relaci 会话 A" })); expect(open).toHaveBeenCalledWith(data.agents[0]);
 });
 test("missing samples and disconnected snapshots never display a false current zero", () => {
   const { rerender } = render(<MantineProvider><LiveSpeedView data={{ ...data, measured: 0, estimated: 0, unknown: 1 }} status="connected" /></MantineProvider>);
   expect(screen.getByTestId("live-speed-total")).toHaveTextContent("—");
-  expect(screen.getByText("等待可测量的响应")).toBeInTheDocument();
+  expect(screen.getByText("Čekání na měřitelnou odpověď")).toBeInTheDocument();
   rerender(<MantineProvider><LiveSpeedView data={data} status="reconnecting" /></MantineProvider>);
   expect(screen.getByTestId("live-speed-total")).toHaveTextContent("—");
-  expect(screen.getByRole("status")).toHaveTextContent("连接中断");
+  expect(screen.getByRole("status")).toHaveTextContent("Obnovení spojení");
 });
 test("history preserves exact measured and estimated series in a nonanimated chart", () => {
   const option = liveSpeedOptions(data.history);
@@ -36,12 +36,12 @@ test("new live metrics switch the trend, keep missing reasoning unavailable and 
     cost: { measured: 0.00042, estimated: 0, available: true, partial: true, knownShare: 0.5 } };
   const snapshot = { ...data, rates };
   const { rerender } = render(<MantineProvider><LiveSpeedView data={snapshot} status="connected" /></MantineProvider>);
-  expect(screen.getByTestId("live-speed-throughput")).toHaveTextContent("150.0");
+  expect(screen.getByTestId("live-speed-throughput")).toHaveTextContent("150,0");
   expect(screen.getByTestId("live-speed-reasoning")).toHaveTextContent("—");
-  expect(screen.getByTestId("live-speed-cost")).toHaveTextContent("0.00042");
-  expect(screen.getByText("已计价 50% 输出")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("radio", { name: "总吞吐" }));
-  expect(screen.getByRole("img", { name: "近 5 分钟总吞吐趋势" })).toBeInTheDocument();
+  expect(screen.getByTestId("live-speed-cost")).toHaveTextContent("0,00042");
+  expect(screen.getByText("Oceněno 50 % výstupu")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("radio", { name: "Celková propustnost" }));
+  expect(screen.getByRole("img", { name: "Celková propustnost za posledních 5 min" })).toBeInTheDocument();
   rerender(<MantineProvider><LiveSpeedView data={snapshot} status="reconnecting" /></MantineProvider>);
   expect(screen.getByTestId("live-speed-throughput")).toHaveTextContent("—");
   expect(screen.getByTestId("live-speed-cost")).toHaveTextContent("—");

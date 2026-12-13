@@ -5,7 +5,7 @@ import { SessionAnalysisPanel, StatisticsAudit } from "./analysis-panels";
 import { BookmarkButton, LibraryProvider } from "./library-context";
 import { apiClient } from "../../api/client";
 
-vi.mock("../../api/client", () => ({ apiClient: {
+vi.mock("../../api/client", () => ({ errorMessage: (value) => value, apiClient: {
   fetchSessionAnalysis: vi.fn(), fetchAudit: vi.fn(), fetchPricebook: vi.fn(), fetchLibrary: vi.fn(), saveLibrary: vi.fn(),
 } }));
 
@@ -22,8 +22,8 @@ test("turn analysis distinguishes unpriced tokens and unavailable timing, with s
   expect(screen.getByRole("status")).toBeVisible();
   fireEvent.click(await screen.findByRole("button", { name: "分析记录" }));
   expect(open).toHaveBeenCalledWith({ eventId: "event-a" });
-  expect(screen.getByText("500 未计价")).toBeVisible();
-  expect(screen.getByText("未知")).toBeVisible();
+  expect(screen.getByText("500 Neoceněno")).toBeVisible();
+  expect(screen.getByText("Neznámé")).toBeVisible();
 });
 
 test("changing sessions aborts the previous analysis and errors can be retried", async () => {
@@ -37,7 +37,7 @@ test("changing sessions aborts the previous analysis and errors can be retried",
   expect(signal.aborted).toBe(true);
   expect(await screen.findByRole("alert")).toHaveTextContent("fixture failed");
   apiClient.fetchSessionAnalysis.mockResolvedValue({ events: 0, turns: [] });
-  fireEvent.click(screen.getByRole("button", { name: "重试" }));
+  fireEvent.click(screen.getByRole("button", { name: "Zkusit znovu" }));
   await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
 });
 
@@ -57,11 +57,11 @@ test("live revisions coalesce without aborting analysis or clearing the previous
   expect(apiClient.fetchSessionAnalysis).toHaveBeenCalledTimes(1);
   await act(async () => resolveFirst(payload));
   expect(apiClient.fetchSessionAnalysis).toHaveBeenCalledTimes(2);
-  expect(screen.getByText("轮次成本与工具耗时")).toBeVisible();
+  expect(screen.getByText("Náklady kol a doba nástrojů")).toBeVisible();
   expect(screen.getByRole("status")).toBeVisible();
   await act(async () => resolveNext({ ...payload, events: 12 }));
   expect(screen.queryByRole("status")).toBeNull();
-  expect(screen.getByText(/最近 12 条事件/)).toBeVisible();
+  expect(screen.getByText(/Posledních 12 událostí/)).toBeVisible();
 });
 
 test("audit remains lazy until its disclosure opens", async () => {
@@ -69,11 +69,11 @@ test("audit remains lazy until its disclosure opens", async () => {
   apiClient.fetchPricebook.mockResolvedValue({ rates: [] });
   mount(<StatisticsAudit summary={{}} revision="1" />);
   expect(apiClient.fetchAudit).not.toHaveBeenCalled();
-  const details = screen.getByText("统计审计与历史价格").parentElement;
+  const details = screen.getByText("Audit statistik a historické ceny").parentElement;
   details.open = true;
   fireEvent(details, new Event("toggle"));
   await waitFor(() => expect(apiClient.fetchAudit).toHaveBeenCalledTimes(1));
-  expect(await screen.findByText("自定义历史价格")).toBeVisible();
+  expect(await screen.findByText("Vlastní historické ceny")).toBeVisible();
 });
 
 test("message bookmarks toggle stored references without full conversation payloads", async () => {
@@ -81,8 +81,8 @@ test("message bookmarks toggle stored references without full conversation paylo
   apiClient.saveLibrary.mockResolvedValue({ views: [], bookmarks: [{ id: "b", eventId: "e", sessionId: "s" }] });
   mount(<LibraryProvider><BookmarkButton entry={{ eventId: "e", sessionId: "s", content: "x".repeat(1000) }} /></LibraryProvider>);
   await waitFor(() => expect(apiClient.fetchLibrary).toHaveBeenCalled());
-  fireEvent.click(screen.getByRole("button", { name: "保存消息书签" }));
-  expect(await screen.findByRole("button", { name: "取消消息书签" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Uložit záložku zprávy" }));
+  expect(await screen.findByRole("button", { name: "Odebrat záložku zprávy" })).toBeVisible();
   expect(apiClient.saveLibrary.mock.calls[0][1].label).toHaveLength(80);
   expect(apiClient.saveLibrary.mock.calls[0][1]).not.toHaveProperty("content");
 });

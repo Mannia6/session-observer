@@ -7,6 +7,13 @@ import {
 } from "../activity-models";
 
 describe("activity models", () => {
+  test("překládá pouze prokazatelně generovaný název, nikoli název uživatele", () => {
+    const event = { eventId: "e", sessionId: "s", callType: "Prompt", content: "原始内容", time: "2026-01-01T00:00:00Z" };
+    expect(buildActivityRuns([event], [{ sessionId: "s", displayTitle: "未命名会话", titleSource: "empty" }])[0].title).toBe("Nepojmenovaná relace");
+    const userTitle = buildActivityRuns([event], [{ sessionId: "s", displayTitle: "未命名会话", titleSource: "source" }])[0];
+    expect(userTitle.title).toBe("未命名会话");
+    expect(userTitle.userPreview).toBe("原始内容");
+  });
   const events = [
     {
       eventId: "prompt-1",

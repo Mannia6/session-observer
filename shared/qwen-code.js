@@ -116,7 +116,7 @@
     const content = (thinking) => parts(obj).filter((part) => typeof part?.text === "string" && Boolean(part.thought) === thinking)
       .map((part) => part.text).join("\n");
     if (obj.type === "user") {
-      add("Prompt", content(false) || "(无文本输入)");
+      add("Prompt", content(false) || "(Bez textového vstupu)");
     } else if (obj.type === "assistant" || obj.type === "tool_result") {
       const thinking = content(true);
       const answer = content(false);
@@ -135,11 +135,11 @@
         } });
       }
     } else if (obj.subtype === "chat_compression") {
-      add("Compaction", "上下文已压缩");
+      add("Compaction", "Kontext byl zkrácen");
     }
     if (signal && !events.length) {
-      add(signal.failed ? "Error" : "Raw", signal.failed ? "Qwen Code 模型请求失败"
-        : signal.kind === "start" ? "Qwen Code 模型请求开始" : signal.kind === "snapshot" ? "Qwen Code 响应完成" : "Qwen Code 请求结束");
+      add(signal.failed ? "Error" : "Raw", signal.failed ? "Požadavek modelu Qwen Code selhal"
+        : signal.kind === "start" ? "Požadavek modelu Qwen Code začal" : signal.kind === "snapshot" ? "Odpověď Qwen Code byla dokončena" : "Požadavek Qwen Code skončil");
     }
     if (signal && events.length) events[0].performanceSignal = signal;
     return events;

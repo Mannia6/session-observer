@@ -181,7 +181,7 @@ describe("conversation-models", () => {
       isError: false,
       display: {
         type: "result",
-        title: "工具输出",
+        title: "Výstup nástroje",
       },
     });
   });
@@ -224,7 +224,7 @@ describe("conversation-models", () => {
       phase: "input",
       display: {
         type: "json",
-        title: "工具参数",
+        title: "Parametry nástroje",
       },
     });
   });
@@ -246,7 +246,7 @@ describe("conversation-models", () => {
       isError: false,
       display: {
         type: "markdown",
-        title: "工具输出",
+        title: "Výstup nástroje",
       },
     });
   });

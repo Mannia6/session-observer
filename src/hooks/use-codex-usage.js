@@ -48,8 +48,8 @@ export function useCodexUsage({ enabled = true } = {}) {
         status: current.updatedAt ? "ready" : "unavailable",
         installed: current.installed !== false,
         error: current.updatedAt
-          ? "Codex 使用额度更新失败，当前显示上次结果，请重试"
-          : "Codex 使用额度暂时无法读取，请检查服务连接后重试",
+          ? "Aktualizace limitů Codexu selhala. Zobrazuje se předchozí výsledek; zkuste to znovu."
+          : "Limity Codexu nelze načíst. Zkontrolujte připojení a zkuste to znovu.",
       }));
       return null;
     }

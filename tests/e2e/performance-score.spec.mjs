@@ -28,10 +28,10 @@ test("current score compares with a persisted model baseline that excludes today
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/?tab=overview");
     const panel = page.getByTestId("performance-score-panel");
-    await expect(panel.getByRole("combobox", { name: "评分会话" }).locator(`option[value="codex|${sessionId}"]`)).toHaveCount(1);
-    await panel.getByRole("combobox", { name: "评分会话" }).selectOption(`codex|${sessionId}`);
-    await panel.getByText("查看 7 项指标与历史基线").click();
-    const refresh = panel.getByRole("button", { name: "更新基线" });
+    await expect(panel.getByRole("combobox", { name: "Hodnocená relace" }).locator(`option[value="codex|${sessionId}"]`)).toHaveCount(1);
+    await panel.getByRole("combobox", { name: "Hodnocená relace" }).selectOption(`codex|${sessionId}`);
+    await panel.getByText("Zobrazit 7 ukazatelů a historický základ").click();
+    const refresh = panel.getByRole("button", { name: "Aktualizovat základ" });
     await expect(refresh).toBeEnabled({ timeout: 15000 }); await refresh.click();
     await expect.poll(async () => {
       const value = await (await request.get("/api/performance-baseline")).json();
@@ -40,11 +40,11 @@ test("current score compares with a persisted model baseline that excludes today
     await expect(panel.getByTestId("performance-baseline")).not.toHaveText("—");
     await expect(panel.getByTestId("performance-current")).not.toHaveText("—");
     await expect(panel.getByTestId("performance-comparison")).toContainText("+");
-    await expect(panel.getByText("3 次有效响应 · 暂定评分")).toBeVisible();
+    await expect(panel.getByText("3 platných odpovědí · předběžné skóre")).toBeVisible();
     await expect(panel.getByRole("table").getByRole("row")).toHaveCount(8);
     await expect(panel.locator(".data-chart__plot svg")).toBeVisible();
     await panel.screenshot({ path: testInfo.outputPath("performance-light.png") });
-    await page.getByRole("button", { name: "切换主题", exact: true }).click();
+    await page.getByRole("button", { name: "Změnit motiv", exact: true }).click();
     await panel.screenshot({ path: testInfo.outputPath("performance-dark.png") });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   } finally { fs.rmSync(historyFile, { force: true }); fs.rmSync(liveFile, { force: true }); }

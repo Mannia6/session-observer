@@ -6782,6 +6782,10 @@ button.mc-active-cost-row:focus-visible {
   text-decoration: underline;
 }
 
+.conv-markdown-image-blocked {
+  color: var(--text-soft);
+}
+
 .conv-markdown blockquote {
   margin: 0 0 10px;
   padding-left: 12px;

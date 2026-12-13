@@ -735,12 +735,12 @@ function startIndexWatchers(scheduleIndexRefreshFn) {
   };
 
   const sessionWatcher = watchPath(config.SESSIONS_DIR);
-  const stateWatcher = watchPath(config.STATE_DB);
+  const stateWatcher = config.STATE_DB && watchPath(config.STATE_DB);
   const claudeWatcher = watchPath(config.CLAUDE_PROJECTS_DIR);
   if (!sessionWatcher) {
     console.warn(`Session watcher unavailable for ${config.SESSIONS_DIR}, fallback warmup tick enabled.`);
   }
-  if (!stateWatcher && fs.existsSync(config.STATE_DB)) {
+  if (config.STATE_DB && !stateWatcher && fs.existsSync(config.STATE_DB)) {
     console.warn(`State DB watcher unavailable for ${config.STATE_DB}, fallback warmup tick enabled.`);
   }
   if (!claudeWatcher) {

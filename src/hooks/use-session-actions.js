@@ -27,13 +27,13 @@ export function useSessionActions({ loadSessions, loadEvents, notify }) {
       await loadSessions();
       await loadEvents();
       notify({
-        title: "会话已重命名",
+        title: "Relace byla přejmenována",
         message: nextName,
         color: "blue",
       });
     } catch (error) {
       notify({
-        title: "重命名失败",
+        title: "Přejmenování selhalo",
         message: String(error.message || error),
         color: "red",
       });
@@ -49,13 +49,13 @@ export function useSessionActions({ loadSessions, loadEvents, notify }) {
       await loadSessions();
       await loadEvents();
       notify({
-        title: "会话已删除",
+        title: "Relace byla odstraněna",
         message: deleteTarget.title || deleteTarget.sessionTitle || deleteTarget.fallbackTitle || deleteTarget.sessionId,
         color: "red",
       });
     } catch (error) {
       notify({
-        title: "删除失败",
+        title: "Odstranění selhalo",
         message: String(error.message || error),
         color: "red",
       });
@@ -85,13 +85,13 @@ export function useSessionActions({ loadSessions, loadEvents, notify }) {
       await loadSessions();
       await loadEvents();
       notify({
-        title: "批量删除完成",
-        message: `已处理 ${formatNumber(count)} 个会话`,
+        title: "Hromadné odstranění dokončeno",
+        message: `Zpracováno ${formatNumber(count)} relací`,
         color: "red",
       });
     } catch (error) {
       notify({
-        title: "批量删除失败",
+        title: "Hromadné odstranění selhalo",
         message: String(error.message || error),
         color: "red",
       });

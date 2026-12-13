@@ -26,7 +26,7 @@ export function useSessionData({ dataSource, notify }) {
       return payload;
     } catch (error) {
       notify({
-        title: "会话列表加载失败",
+        title: "Načtení seznamu relací selhalo",
         message: String(error.message || error),
         color: "red",
       });

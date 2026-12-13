@@ -24,29 +24,29 @@ function show(state = {}) {
 
 test("history applies draft filters explicitly and disables export until they are applied", () => {
   show();
-  expect(screen.getByRole("table", { name: "每日用量明细" })).toHaveTextContent("1,200");
-  expect(screen.getByRole("button", { name: "导出 CSV", exact: true })).toBeEnabled();
-  fireEvent.change(screen.getByRole("combobox", { name: "来源", exact: true }), { target: { value: "codex" } });
-  expect(screen.getByRole("button", { name: "导出 CSV", exact: true })).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "应用筛选" }));
+  expect(screen.getByRole("table", { name: "Denní podrobnosti využití" })).toHaveTextContent("1 200");
+  expect(screen.getByRole("button", { name: "Exportovat CSV", exact: true })).toBeEnabled();
+  fireEvent.change(screen.getByRole("combobox", { name: "Zdroj", exact: true }), { target: { value: "codex" } });
+  expect(screen.getByRole("button", { name: "Exportovat CSV", exact: true })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Použít filtry" }));
   expect(useDailyHistory).toHaveBeenLastCalledWith({ from: "2026-11-01", to: "2026-11-07", source: "codex", model: "", offset: 0 });
 });
 
 test("unmeasured speed and unpriced costs remain unavailable while mode evidence is explicit", () => {
   show({ data: { ...payload, totals: { ...counts, outputTokS: null }, days: [{ day: "2026-11-04", ...counts, outputTokS: null }] } });
-  const table = screen.getByRole("table", { name: "每日用量明细" });
+  const table = screen.getByRole("table", { name: "Denní podrobnosti využití" });
   expect(table).toHaveTextContent("—");
-  expect(screen.getByText("1 次未结束")).toBeInTheDocument();
-  fireEvent.click(screen.getByText("执行档位与推理强度", { exact: true }));
-  expect(screen.getByRole("table", { name: "执行档位" })).toHaveTextContent("Fast已选择");
+  expect(screen.getByText("1 nedokončených")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Úroveň provádění a intenzita uvažování", { exact: true }));
+  expect(screen.getByRole("table", { name: "Úroveň provádění" })).toHaveTextContent("FastVybráno");
 });
 
 test("initial backfill does not claim an empty history and failed reads offer a retry", () => {
   const hook = show({ data: { ...payload, scan: null, totals: { requests: 0 } }, status: { status: "loading", progress: { completed: 1, total: 3 } } });
-  expect(screen.getByText("正在读取每日汇总")).toBeInTheDocument();
-  expect(screen.queryByText("此范围暂无记录")).not.toBeInTheDocument();
+  expect(screen.getByText("Načítání denních souhrnů")).toBeInTheDocument();
+  expect(screen.queryByText("Ve vybraném rozsahu nejsou záznamy")).not.toBeInTheDocument();
   cleanup();
   show({ requestError: "network", retry: hook.retry });
-  fireEvent.click(screen.getByRole("button", { name: "重试", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Zkusit znovu", exact: true }));
   expect(hook.retry).toHaveBeenCalledOnce();
 });

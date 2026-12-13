@@ -110,7 +110,7 @@
         events.push({ ...base, callType, content: content.slice(0, limit), summary: content.slice(0, 220), ...fields });
       }
       if (record.type === "user/message") {
-        add("Prompt", blockText(data.content) || "(无文本输入)", { dshDialoguePath: [...path, "data", "content"] });
+        add("Prompt", blockText(data.content) || "(Bez textového vstupu)", { dshDialoguePath: [...path, "data", "content"] });
       } else if (record.type === "assistant/message") {
         const content = data.message?.content;
         const thought = blockText(content, "reasoning"), text = blockText(content);
@@ -128,10 +128,10 @@
         if (tool.kind === "call") {
           const args = typeof tool.args === "string" ? tool.args : JSON.stringify(tool.args ?? {});
           add("Tool_Call", `tool=${tool.tool}\nargs=${args}`, { toolName: tool.tool, callId: tool.id });
-        } else add("Tool_Result", blockText(data.message?.content) || "工具返回", { callId: tool.id, isError: tool.failed === true });
+        } else add("Tool_Result", blockText(data.message?.content) || "Výsledek nástroje", { callId: tool.id, isError: tool.failed === true });
       }
       const signal = dshSignal(record, context);
-      if (signal && events.length === first) add("Raw", signal.kind === "start" ? "DeepSeek Harness 模型请求开始" : "DeepSeek Harness 响应结束");
+      if (signal && events.length === first) add("Raw", signal.kind === "start" ? "Požadavek modelu DeepSeek Harness začal" : "Odpověď DeepSeek Harness skončila");
       if (signal) events[first].performanceSignal = signal;
     }
     return events;

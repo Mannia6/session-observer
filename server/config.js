@@ -8,26 +8,30 @@ const os = require("os");
 
 const HOST = process.env.HOST || "127.0.0.1";
 const PORT = process.env.PORT ? Number(process.env.PORT) : 8787;
+const SAFE_MODE = process.argv.includes("--safe-dev") || process.env.OBSERVER_DISABLE_CODEX_STATE === "1";
+if (PORT === 8788 && !SAFE_MODE) throw new Error("Port 8788 je vyhrazen pro bezpečný vývojový režim.");
+if (SAFE_MODE && !["127.0.0.1", "::1", "localhost"].includes(HOST)) {
+  throw new Error("Bezpečný vývojový režim vyžaduje místní adresu.");
+}
+const allowSourceMutations = !SAFE_MODE && process.env.OBSERVER_ALLOW_SOURCE_MUTATIONS === "1";
 // server/config.js is one level below project root
 const ROOT = path.resolve(__dirname, "..");
 const DIST_ROOT = path.join(ROOT, "dist");
 const DIST_INDEX = path.join(DIST_ROOT, "index.html");
 const RUNTIME_DIR = process.env.OBSERVER_RUNTIME_DIR || path.join(ROOT, ".runtime");
 const DATA_DIR = process.env.OBSERVER_DATA_DIR || path.join(os.homedir(), ".session-observer");
-const SUMMARY_CACHE_FILE = process.env.OBSERVER_SUMMARY_CACHE_FILE || path.join(RUNTIME_DIR, "summary-cache.json");
-const CODEX_USAGE_CACHE_FILE = process.env.OBSERVER_CODEX_USAGE_CACHE_FILE
-  || path.join(RUNTIME_DIR, "codex-usage.json");
-const SESSION_TITLE_OVERRIDES_FILE = process.env.OBSERVER_SESSION_TITLE_OVERRIDES_FILE
-  || path.join(RUNTIME_DIR, "session-title-overrides.json");
-const SESSION_ANNOTATIONS_FILE = process.env.OBSERVER_SESSION_ANNOTATIONS_FILE
-  || path.join(DATA_DIR, "session-annotations.json");
-const DIALOGUE_SEARCH_DB = process.env.OBSERVER_DIALOGUE_SEARCH_DB
-  || path.join(DATA_DIR, "dialogue-search.sqlite");
+const fileOverride = (name, fallback = "") => (!SAFE_MODE && process.env[name]) || fallback;
+const SUMMARY_CACHE_FILE = fileOverride("OBSERVER_SUMMARY_CACHE_FILE", path.join(RUNTIME_DIR, "summary-cache.json"));
+const CODEX_USAGE_CACHE_FILE = SAFE_MODE ? null : fileOverride("OBSERVER_CODEX_USAGE_CACHE_FILE", path.join(RUNTIME_DIR, "codex-usage.json"));
+const SESSION_TITLE_OVERRIDES_FILE = fileOverride("OBSERVER_SESSION_TITLE_OVERRIDES_FILE", path.join(RUNTIME_DIR, "session-title-overrides.json"));
+const SESSION_ANNOTATIONS_FILE = fileOverride("OBSERVER_SESSION_ANNOTATIONS_FILE", path.join(DATA_DIR, "session-annotations.json"));
+const DIALOGUE_SEARCH_DB = fileOverride("OBSERVER_DIALOGUE_SEARCH_DB", path.join(DATA_DIR, "dialogue-search.sqlite"));
 const DIALOGUE_SEARCH_MODE = String(process.env.OBSERVER_DIALOGUE_SEARCH || "sqlite").trim().toLowerCase() === "scan"
   ? "scan"
   : "sqlite";
-const SOURCE_ADAPTERS_FILE = process.env.OBSERVER_SOURCE_ADAPTERS_FILE || "";
-const SOURCE_LOCATIONS_FILE = process.env.OBSERVER_SOURCE_LOCATIONS_FILE || path.join(DATA_DIR, "source-locations.json");
+const SOURCE_ADAPTERS_FILE = fileOverride("OBSERVER_SOURCE_ADAPTERS_FILE");
+const SOURCE_LOCATIONS_FILE = fileOverride("OBSERVER_SOURCE_LOCATIONS_FILE", path.join(DATA_DIR, "source-locations.json"));
+const PRICEBOOK_FILE = fileOverride("OBSERVER_PRICEBOOK_FILE", path.join(RUNTIME_DIR, "pricebook.json"));
 
 const codexHome = process.env.CODEX_HOME || path.join(os.homedir(), ".codex");
 const SESSIONS_DIR = process.env.CODEX_SESSIONS_DIR || path.join(codexHome, "sessions");
@@ -39,9 +43,10 @@ const dshHome = process.env.DSH_HOME || path.join(os.homedir(), ".dsh");
 const DSH_SESSIONS_DIR = process.env.DSH_SESSIONS_DIR
   || path.join(dshHome.startsWith("~/") ? path.join(os.homedir(), dshHome.slice(2)) : dshHome, "sessions");
 const CLAUDE_SESSIONS_DIR = path.join(os.homedir(), ".claude", "sessions");
-const CODEX_SESSION_INDEX = process.env.CODEX_SESSION_INDEX || path.join(os.homedir(), ".codex", "session_index.jsonl");
-const STATE_DB = process.env.CODEX_STATE_DB || path.join(os.homedir(), ".codex", "state_5.sqlite");
-const CODEX_CONFIG_FILE = process.env.CODEX_CONFIG_FILE || path.join(path.basename(SESSIONS_DIR) === "sessions" ? path.dirname(SESSIONS_DIR) : codexHome, "config.toml");
+const CODEX_SESSION_INDEX = fileOverride("CODEX_SESSION_INDEX", path.join(os.homedir(), ".codex", "session_index.jsonl"));
+const STATE_DB = SAFE_MODE ? null : fileOverride("CODEX_STATE_DB", path.join(os.homedir(), ".codex", "state_5.sqlite"));
+const CODEX_CONFIG_FILE = SAFE_MODE ? null : fileOverride("CODEX_CONFIG_FILE",
+  path.join(path.basename(SESSIONS_DIR) === "sessions" ? path.dirname(SESSIONS_DIR) : codexHome, "config.toml"));
 
 const DEFAULT_PAGE_SIZE = 250;
 const MAX_PAGE_SIZE = 1000;
@@ -78,6 +83,7 @@ function normalizeCodexServiceTier(value) {
 function readCodexServiceTier() {
   const override = process.env.OBSERVER_CODEX_SERVICE_TIER || process.env.CODEX_SERVICE_TIER;
   if (override) return normalizeCodexServiceTier(override);
+  if (!CODEX_CONFIG_FILE) return "standard";
   try {
     const content = fs.readFileSync(CODEX_CONFIG_FILE, "utf8");
     const match = content.match(/^\s*service_tier\s*=\s*["']?([^"'\s#]+)/m);
@@ -154,6 +160,8 @@ const MIME = {
 module.exports = {
   HOST,
   PORT,
+  SAFE_MODE,
+  allowSourceMutations,
   ROOT,
   RUNTIME_DIR,
   DATA_DIR,
@@ -165,6 +173,7 @@ module.exports = {
   DIALOGUE_SEARCH_MODE,
   SOURCE_ADAPTERS_FILE,
   SOURCE_LOCATIONS_FILE,
+  PRICEBOOK_FILE,
   STATIC_ROOT,
   ensureFrontendBuild,
   DIST_ROOT,

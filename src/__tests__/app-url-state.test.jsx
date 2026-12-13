@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { within, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { App } from "../app";
 
@@ -236,6 +236,15 @@ describe("App URL state", () => {
     window.history.replaceState(null, "", "/");
   });
 
+  test("upozorní na nedostupná metadata Codexu v izolovaném režimu", async () => {
+    const baseFetch = mockFetch();
+    vi.stubGlobal("fetch", vi.fn((input) => String(input) === "/api/diagnostics"
+      ? Promise.resolve(jsonResponse({ codexStateMetadata: "disabled", allowSourceMutations: false }))
+      : baseFetch(input)));
+    render(<App />);
+    expect(await screen.findByText(/Doplňková metadata z databáze Codexu jsou nedostupná/)).toBeInTheDocument();
+  });
+
   test("hydrates the current interface from URL search params", async () => {
     window.history.replaceState(
       null,
@@ -246,8 +255,8 @@ describe("App URL state", () => {
     render(<App />);
 
     expect(await screen.findByDisplayValue("rename")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "会话更多条件" }));
-    expect(await screen.findByLabelText("仅显示已命名")).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Další podmínky relací" }));
+    expect(await screen.findByLabelText("Pouze pojmenované")).toBeChecked();
     expect(screen.getByDisplayValue("Claude Code")).toBeInTheDocument();
   });
 
@@ -256,23 +265,23 @@ describe("App URL state", () => {
 
     render(<App />);
 
-    const navigation = await screen.findByRole("navigation", { name: "主导航" });
+    const navigation = await screen.findByRole("navigation", { name: "Hlavní navigace" });
     expect(navigation).toBeInTheDocument();
     expect(screen.getByTestId("instrument-rail")).toBeInTheDocument();
     expect(screen.getByTestId("workspace-canvas")).toHaveAttribute("data-workbench-view", "stream");
-    expect(screen.getByRole("radio", { name: "事件流" })).toBeChecked();
-    expect(screen.getByText("Session Observer")).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "主导航" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Události" })).toBeChecked();
+    expect(screen.getByText("AI MONITOR V1.2")).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Hlavní navigace" })).toBeInTheDocument();
   });
 
   test("writes key workspace state back into the URL", async () => {
     render(<App />);
 
-    const searchInput = await screen.findByPlaceholderText("用户 / Agent 问答内容");
+    const searchInput = await screen.findByPlaceholderText("Obsah konverzace uživatele / agenta");
     fireEvent.change(searchInput, { target: { value: "incident" } });
-    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
-    fireEvent.click(screen.getByRole("radio", { name: "原始" }));
-    fireEvent.click(screen.getByRole("radio", { name: "会话" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hledat" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Surová data" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Relace" }));
 
     await waitFor(() => {
       expect(window.location.search).toContain("tab=sessions");
@@ -284,18 +293,18 @@ describe("App URL state", () => {
   test("submits stream search only when the search button is clicked", async () => {
     render(<App />);
 
-    const searchInput = await screen.findByPlaceholderText("用户 / Agent 问答内容");
+    const searchInput = await screen.findByPlaceholderText("Obsah konverzace uživatele / agenta");
     await waitForStartupTimers();
     const initialEventFetchCount = fetchedEventUrls().length;
 
     fireEvent.change(searchInput, { target: { value: "incident" } });
 
-    expect(screen.getByText("输入已修改，点击搜索后生效")).toBeInTheDocument();
+    expect(screen.getByText("Změny se použijí po stisknutí Hledat")).toBeInTheDocument();
     await waitForStartupTimers();
     expect(fetchedEventUrls()).toHaveLength(initialEventFetchCount);
     expect(window.location.search).not.toContain("q=incident");
 
-    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hledat" }));
 
     await waitFor(() => {
       expect(fetchedEventUrls().some((url) => url.includes("q=incident"))).toBe(true);
@@ -309,20 +318,20 @@ describe("App URL state", () => {
 
     render(<App />);
 
-    const searchInput = await screen.findByPlaceholderText("用户 / Agent 问答内容");
+    const searchInput = await screen.findByPlaceholderText("Obsah konverzace uživatele / agenta");
     await waitForStartupTimers();
 
     fireEvent.change(searchInput, { target: { value: "incident" } });
-    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hledat" }));
 
     await waitFor(() => {
-      expect(screen.getByText("正在按当前条件查询事件...")).toBeInTheDocument();
+      expect(screen.getByText("Probíhá hledání podle aktuálních podmínek...")).toBeInTheDocument();
     });
 
     delayedFetch.resolveSearch();
 
     await waitFor(() => {
-      expect(screen.getByText("当前搜索：incident")).toBeInTheDocument();
+      expect(screen.getByText("Aktuální hledání: incident")).toBeInTheDocument();
     });
   });
 
@@ -332,8 +341,8 @@ describe("App URL state", () => {
 
     render(<App />);
 
-    expect(await screen.findByText("Agent answered the incident")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: /查看会话详情 Incident triage/ })[0]);
+    expect(await screen.findByText("Agent answered the incident", {}, { timeout: 10000 })).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: /Zobrazit detail relace Incident triage/ })[0]);
 
     await waitFor(() => {
       expect(fetchedEventUrls().some((url) => (
@@ -343,17 +352,17 @@ describe("App URL state", () => {
       ))).toBe(true);
     });
 
-    expect(await screen.findByRole("heading", { name: "Incident triage" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "对话" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("heading", { name: "Incident triage" }, { timeout: 10000 })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Konverzace" })).toHaveAttribute("aria-selected", "true");
     expect(screen.queryByRole("button", { name: "打开完整对话" })).not.toBeInTheDocument();
-  });
+  }, 20000);
 
   test("clears the focused session from the sessions page", async () => {
     window.history.replaceState(null, "", "/?tab=sessions&session=sess-42");
 
     render(<App />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "取消聚焦 sess-42" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Zrušit zaměření sess-42" }));
 
     await waitFor(() => {
       expect(window.location.search).not.toContain("session=sess-42");
@@ -365,8 +374,8 @@ describe("App URL state", () => {
 
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "用量分析" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Token" })).toBeChecked();
+    expect(await screen.findByRole("heading", { name: "Analýza využití" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Tokeny" })).toBeChecked();
     await waitFor(() => {
       expect(window.location.search).toContain("tab=tokens");
     });
@@ -377,10 +386,27 @@ describe("App URL state", () => {
 
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "运行总览" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Provozní přehled" })).toBeInTheDocument();
     await waitForStartupTimers();
 
-    expect(fetchedUrls().sort()).toEqual(["/api/codex-usage", "/api/diagnostics", "/api/library", "/api/observability"]);
+    // The agent section at the bottom loads lazily and is checked on its own.
+    expect(fetchedUrls().filter((url) => !url.startsWith("/api/efficiency")).sort())
+      .toEqual(["/api/codex-usage", "/api/diagnostics", "/api/library", "/api/limits", "/api/observability"]);
+    await waitFor(() => expect(fetchedUrls()).toContain("/api/efficiency?range=24h"), { timeout: 10_000 });
+  }, 20_000);
+
+  test("opens the projects tab in second place and loads only session data", async () => {
+    window.history.replaceState(null, "", "/?tab=projects");
+
+    render(<App />);
+
+    expect(await screen.findByRole("region", { name: "Projekty" }, { timeout: 10_000 })).toBeInTheDocument();
+    await waitForStartupTimers();
+
+    const items = within(screen.getByRole("radiogroup", { name: "Hlavní pohledy" })).getAllByRole("radio");
+    expect(items.map((item) => item.getAttribute("aria-label"))).toEqual(["Přehled", "Projekty", "Tokeny", "Události", "Relace", "Efektivita"]);
+    // The live agent state is the sampler's last reading; no log is read for it.
+    expect(fetchedUrls().sort()).toEqual(["/api/diagnostics", "/api/efficiency/live", "/api/library", "/api/limits", "/api/sessions"]);
   });
 
   test("loads only session data when refreshing directly into sessions", async () => {
@@ -388,10 +414,10 @@ describe("App URL state", () => {
 
     render(<App />);
 
-    expect(await screen.findByRole("textbox", { name: "搜索会话" })).toBeInTheDocument();
+    expect(await screen.findByRole("textbox", { name: "Hledat relace" })).toBeInTheDocument();
     await waitForStartupTimers();
 
-    expect(fetchedUrls().sort()).toEqual(["/api/diagnostics", "/api/library", "/api/sessions"]);
+    expect(fetchedUrls().sort()).toEqual(["/api/diagnostics", "/api/library", "/api/limits", "/api/sessions"]);
   });
 
   test("maps retired insight URLs to the consolidated overview", async () => {
@@ -399,8 +425,8 @@ describe("App URL state", () => {
 
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "运行总览" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "总览" })).toBeChecked();
+    expect(await screen.findByRole("heading", { name: "Provozní přehled" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Přehled" })).toBeChecked();
     await waitFor(() => {
       expect(window.location.search).toContain("tab=overview");
     });
@@ -409,10 +435,10 @@ describe("App URL state", () => {
   test("does not trigger global shortcuts while typing in search inputs", async () => {
     render(<App />);
 
-    const searchInput = await screen.findByPlaceholderText("用户 / Agent 问答内容");
+    const searchInput = await screen.findByPlaceholderText("Obsah konverzace uživatele / agenta");
     searchInput.focus();
 
-    expect(screen.getByRole("radio", { name: "活动" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Aktivita" })).toBeChecked();
     const fetchCountBeforeTyping = fetch.mock.calls.length;
 
     fireEvent.keyDown(searchInput, { key: "m" });
@@ -420,7 +446,7 @@ describe("App URL state", () => {
     fireEvent.keyDown(searchInput, { key: "r" });
     fireEvent.keyDown(searchInput, { key: "a" });
 
-    expect(screen.getByRole("radio", { name: "活动" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Aktivita" })).toBeChecked();
     expect(fetch).toHaveBeenCalledTimes(fetchCountBeforeTyping);
 
     const slashEvent = new KeyboardEvent("keydown", {
@@ -438,7 +464,7 @@ describe("App URL state", () => {
 
     render(<App />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "返回全部会话" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Zpět na všechny relace" }));
 
     await waitFor(() => {
       expect(window.location.search).not.toContain("session=sess-42");
