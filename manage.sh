@@ -276,6 +276,7 @@ start_server() {
   mkdir -p "${RUNTIME_DIR}"
   chmod 700 "${RUNTIME_DIR}"
   : > "${LOG_FILE}"
+  chmod 600 "${LOG_FILE}"
   local pid
   pid="$(start_detached_server)"
   if [[ -z "${pid}" ]]; then

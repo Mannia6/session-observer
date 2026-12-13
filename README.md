@@ -32,6 +32,14 @@ Session Observer is built for developers who use multiple local coding agents an
 - Which models, workspaces, files, and commands dominate usage?
 - Can a large transcript history be inspected without building a memory-heavy global event index?
 
+## Bezpečnost: komu je monitor určen
+
+Monitor zobrazuje celé relace, tedy i prompty, výstupy a případné tajné údaje v nich. V doporučeném režimu (`manage-dev.sh`, jen `127.0.0.1`) **nemá přihlášení**: přečte ho každý program a každý účet se stejným loopbackem. Používejte ho jen na počítači, kde pracuje jeden důvěryhodný člověk. Na sdíleném počítači ho nespouštějte.
+
+`manage.sh start` (běžný režim, port 8787) se liší od bezpečného: může mazat a přejmenovávat relace podle nastavení a při obnově limitů čte přihlašovací údaje Codexu a dotazuje se služby ChatGPT.
+
+Potřebné programy: Node.js 22.15+, Git, `lsof`, `curl`, `sqlite3`; pro limity Claude `python3`, pro autostart `flock`.
+
 ## Jak ho provozujeme (Windows + WSL2)
 
 Ověřeno na Windows s WSL2 (Ubuntu 26.04) a Node.js 26; jiné kombinace jsme s touto verzí nezkoušeli. Text níže od „Start in 30 seconds“ je z původního projektu a platí pro něj.
@@ -41,21 +49,20 @@ Potřebujete: WSL2, Node.js (verze v `package.json`, pole `engines`), Git a vlas
 ```bash
 npm ci
 ./manage-dev.sh start      # bezpečný režim (bez mazání a přejmenování), http://127.0.0.1:8788
-./manage-dev.sh stop
 ./windows/install-shortcut.sh   # volitelně: zástupce na ploše Windows, viz windows/README.md
+```
+
+Zastavení (samostatný příkaz):
+
+```bash
+./manage-dev.sh stop
 ```
 
 - **Limity Claude Code:** `python3 integrations/claude-statusline/install.py install` (upraví příkaz `statusLine`; návrat `uninstall`, podrobnosti v `integrations/claude-statusline/README.md`).
 - **Testy na Node 26:** frontend potřebuje `NODE_OPTIONS=--no-experimental-webstorage`; testy jádra spouštějte až po `npm run build`.
 - **Mobilní přístup:** samostatný repozitář AI MONITOR Mobile.
 
-## Bezpečnost: komu je monitor určen
-
-Monitor zobrazuje celé relace, tedy i prompty, výstupy a případné tajné údaje v nich. V doporučeném režimu (`manage-dev.sh`, jen `127.0.0.1`) **nemá přihlášení**: přečte ho každý program a každý účet se stejným loopbackem. Používejte ho jen na počítači, kde pracuje jeden důvěryhodný člověk. Na sdíleném počítači ho nespouštějte.
-
-`manage.sh start` (běžný režim, port 8787) se liší od bezpečného: může mazat a přejmenovávat relace podle nastavení a při obnově limitů čte přihlašovací údaje Codexu a dotazuje se služby ChatGPT.
-
-Potřebné programy: Node.js 22.15+, Git, `lsof`, `curl`, `sqlite3`; pro limity Claude `python3`, pro autostart `flock`.
+## Start in 30 seconds
 
 
 

@@ -34,6 +34,8 @@ function createSessionAnnotationStore(options = {}) {
     if (!file) return;
     try {
       const payload = JSON.parse(fs.readFileSync(file, "utf8"));
+      // Soubor vytvořený starší verzí mohl být čitelný i ostatním účtům.
+      try { fs.chmodSync(file, 0o600); } catch { /* cizí souborový systém */ }
       annotations = new Map(Object.entries(payload?.annotations || {}));
     } catch {
       annotations = new Map();
