@@ -12,7 +12,7 @@ Vychází z commitu `85e84134`. Vyvíjeno s pomocí AI (Claude, Codex).
 - Efektivita agentů: porovnání Codex a Claude Code, zátěž CPU/RAM ([popis](docs/efektivita-agentu.md))
 - Projekty se stavem a živým barevným zvýrazněním běžícího agenta
 - Limity, pracovní výkaz, spuštění z Windows (WSL)
-- Doplněk: mobilní brána (jen pro čtení) a Android aplikace v samostatném repozitáři
+- Doplněk: [mobilní brána (jen pro čtení) a Android aplikace](https://github.com/Mannia6/ai-monitor-mobile)
 
 ## Bezpečnost: komu je monitor určen
 
@@ -42,4 +42,4 @@ Zastavení (samostatný příkaz):
 
 - **Limity Claude Code:** `python3 integrations/claude-statusline/install.py install` (upraví příkaz `statusLine`; návrat `uninstall`, podrobnosti v `integrations/claude-statusline/README.md`).
 - **Testy na Node 26:** frontend potřebuje `NODE_OPTIONS=--no-experimental-webstorage`; testy jádra spouštějte až po `npm run build`.
-- **Mobilní přístup:** samostatný repozitář AI MONITOR Mobile.
+- **Mobilní přístup:** [AI MONITOR Mobile](https://github.com/Mannia6/ai-monitor-mobile).

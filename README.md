@@ -12,7 +12,7 @@ Based on [Session Observer](https://github.com/Ax-For/session-observer) at commi
 - Agent efficiency view: Codex vs. Claude Code, CPU/RAM load ([description, in Czech](docs/efektivita-agentu.md))
 - Projects with a status and live colour highlighting of the agent that is working
 - Usage limits, work report, launching from Windows (WSL)
-- Companion: read-only mobile gateway and Android app (separate repository)
+- Companion: [read-only mobile gateway and Android app](https://github.com/Mannia6/ai-monitor-mobile)
 
 
 **A local-first observability workbench for Codex, Claude Code and Qwen Code.** Turn scattered JSONL transcripts into a semantic activity stream, searchable session library, token and cost ledger, and runtime health dashboard - without uploading prompts, tool output, or source paths.
@@ -60,7 +60,7 @@ Stopping it (a separate command):
 
 - **Claude Code limits:** `python3 integrations/claude-statusline/install.py install` (changes the `statusLine` command; revert with `uninstall`, details in `integrations/claude-statusline/README.md`).
 - **Tests on Node 26:** the frontend needs `NODE_OPTIONS=--no-experimental-webstorage`; run the core tests only after `npm run build`.
-- **Mobile access:** the separate AI MONITOR Mobile repository.
+- **Mobile access:** [AI MONITOR Mobile](https://github.com/Mannia6/ai-monitor-mobile).
 
 ## Start in 30 seconds
 
