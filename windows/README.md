@@ -14,3 +14,5 @@ Vlastní projekty, oblíbené, stavy a rozložení jsou jen v prohlížeči.
 - Obnova: [browser-settings-restore.js](browser-settings-restore.js).
 
 Prohlížeč může před prvním vložením do konzole chtít napsat `allow pasting`. Záložky zpráv a hodnocení relací ukládá server do `.runtime/dev/`; tyto skripty je nezahrnují.
+
+Pozor: obsah konzole se spouští jako kód. Vkládejte jen vlastní, právě vytvořenou zálohu z téhož počítače. Záloha obsahuje cesty k vašim projektům.

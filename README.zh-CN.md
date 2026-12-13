@@ -2,7 +2,6 @@
 
 **面向 Codex、Claude Code 和 Qwen Code 的本地优先会话观测工作台。** 将散落在本机的 JSONL 会话记录整理成语义事件流、可搜索的会话库、Token 与成本账本，以及运行健康面板，全程不需要上传 prompt、工具输出或源码路径。
 
-[![CI](https://github.com/Ax-For/session-observer/actions/workflows/ci.yml/badge.svg)](https://github.com/Ax-For/session-observer/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/node-LTS%20or%20newer-339933.svg)](package.json)
 [![React](https://img.shields.io/badge/react-19-149eca.svg)](package.json)

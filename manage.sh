@@ -272,7 +272,9 @@ start_server() {
   fi
 
   ensure_frontend_build
+  # Záznam a data obsahují cesty a poznámky: jen pro vlastníka.
   mkdir -p "${RUNTIME_DIR}"
+  chmod 700 "${RUNTIME_DIR}"
   : > "${LOG_FILE}"
   local pid
   pid="$(start_detached_server)"

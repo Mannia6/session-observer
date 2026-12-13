@@ -42,13 +42,13 @@ function createSessionAnnotationStore(options = {}) {
 
   function persist() {
     if (!file) return;
-    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
     const temporary = `${file}.${process.pid}.tmp`;
     fs.writeFileSync(temporary, JSON.stringify({
       version: 1,
       updatedAt: new Date().toISOString(),
       annotations: Object.fromEntries(annotations),
-    }, null, 2));
+    }, null, 2), { mode: 0o600 });
     fs.renameSync(temporary, file);
   }
 

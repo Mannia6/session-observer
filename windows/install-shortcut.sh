@@ -3,6 +3,8 @@
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DISTRO="${WSL_DISTRO_NAME:?Skript spusťte uvnitř WSL.}"
+# Hodnoty se vkládají do CMD a PowerShellu; znaky, které by změnily příkaz, odmítnout.
+[[ "${ROOT_DIR}${DISTRO}" == *[\'\"\$\`\%\&\|\<\>\^\!]* || "${DISTRO}" == *" "* ]] && { echo "Nepodporované znaky v cestě nebo názvu distribuce." >&2; exit 1; }
 POWERSHELL="$(command -v powershell.exe || echo /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe)"
 
 win() { "${POWERSHELL}" -NoProfile -Command "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $1" | tr -d '\r'; }

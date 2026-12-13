@@ -15,7 +15,6 @@ Based on [Session Observer](https://github.com/Ax-For/session-observer) at commi
 
 **A local-first observability workbench for Codex, Claude Code and Qwen Code.** Turn scattered JSONL transcripts into a semantic activity stream, searchable session library, token and cost ledger, and runtime health dashboard - without uploading prompts, tool output, or source paths.
 
-[![CI](https://github.com/Ax-For/session-observer/actions/workflows/ci.yml/badge.svg)](https://github.com/Ax-For/session-observer/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/node-LTS%20or%20newer-339933.svg)](package.json)
 [![React](https://img.shields.io/badge/react-19-149eca.svg)](package.json)
@@ -50,7 +49,15 @@ npm ci
 - **Testy na Node 26:** frontend potřebuje `NODE_OPTIONS=--no-experimental-webstorage`; testy jádra spouštějte až po `npm run build`.
 - **Mobilní přístup:** samostatný repozitář AI MONITOR Mobile.
 
-## Start in 30 seconds
+## Bezpečnost: komu je monitor určen
+
+Monitor zobrazuje celé relace, tedy i prompty, výstupy a případné tajné údaje v nich. V doporučeném režimu (`manage-dev.sh`, jen `127.0.0.1`) **nemá přihlášení**: přečte ho každý program a každý účet se stejným loopbackem. Používejte ho jen na počítači, kde pracuje jeden důvěryhodný člověk. Na sdíleném počítači ho nespouštějte.
+
+`manage.sh start` (běžný režim, port 8787) se liší od bezpečného: může mazat a přejmenovávat relace podle nastavení a při obnově limitů čte přihlašovací údaje Codexu a dotazuje se služby ChatGPT.
+
+Potřebné programy: Node.js 22.15+, Git, `lsof`, `curl`, `sqlite3`; pro limity Claude `python3`, pro autostart `flock`.
+
+
 
 ```bash
 npm install

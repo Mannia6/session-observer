@@ -275,6 +275,7 @@ async function fetchCodexResetCredits(options = {}) {
 
     try {
       child = spawnImpl(command, [
+        "-q",
         "--silent",
         "--show-error",
         "--fail",

@@ -16,3 +16,13 @@ Thumbs.db
 *.swo
 .idea/
 .vscode/
+
+# Přepisy relací, exporty nastavení a tajné soubory
+*.jsonl
+*.jsonl.zst
+!tests/**/*.jsonl
+ai-monitor-nastaveni-*.json
+.env
+.env.*
+*.key
+*.pem
