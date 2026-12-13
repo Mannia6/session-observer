@@ -24,6 +24,15 @@ _Screenshots show made-up demo data. Blue marks a project where Codex is working
 ### Agent efficiency
 ![Agent efficiency](docs/screenshots/ai-monitor/efektivita.png)
 
+#### Quotas and model comparison
+![Quotas and model comparison](docs/screenshots/ai-monitor/kvoty.png)
+
+#### Tokens over time
+![Tokens over time](docs/screenshots/ai-monitor/tokeny-v-case.png)
+
+#### CPU and memory load
+![CPU and memory load](docs/screenshots/ai-monitor/zatizeni.png)
+
 ### Token usage
 ![Token usage](docs/screenshots/ai-monitor/tokeny.png)
 

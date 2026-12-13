@@ -24,6 +24,15 @@ _Na snímcích jsou vymyšlená ukázková data. Modře je projekt, kde pracuje 
 ### Efektivita agentů
 ![Efektivita agentů](docs/screenshots/ai-monitor/efektivita.png)
 
+#### Kvóty a porovnání modelů
+![Kvóty a porovnání modelů](docs/screenshots/ai-monitor/kvoty.png)
+
+#### Tokeny v čase
+![Tokeny v čase](docs/screenshots/ai-monitor/tokeny-v-case.png)
+
+#### Zatížení procesoru a paměti
+![Zatížení procesoru a paměti](docs/screenshots/ai-monitor/zatizeni.png)
+
 ### Analýza tokenů
 ![Analýza tokenů](docs/screenshots/ai-monitor/tokeny.png)
 
