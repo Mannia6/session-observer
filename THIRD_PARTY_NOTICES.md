@@ -1,6 +1,7 @@
 # Third-party notices
 
 This repository is a fork of Session Observer by Ax-For (MIT, see `LICENSE`).
+Modifications Copyright (c) 2026 Mannia6, under the same MIT License.
 
 The upstream Git history contains a vendored copy of Marked 15.0.12 (removed later):
 
