@@ -1,15 +1,17 @@
 # AI MONITOR V1.2
 
+**English** | [Čeština](README.cs.md) | [中文](README.zh-CN.md)
+
 > AI MONITOR V1.2 is a modified version of [Session Observer](https://github.com/Ax-For/session-observer) by Ax-For, distributed under the original [MIT License](LICENSE). The documentation below describes the original application.
 
-## What this version adds / Co přidává tato verze
+## What this version adds
 
 Based on [Session Observer](https://github.com/Ax-For/session-observer) at commit `85e84134`. Developed with AI assistance (Claude, Codex).
 
-- Czech user interface / české rozhraní
-- Efektivita agentů: porovnání Codex a Claude Code, zátěž CPU/RAM ([popis](docs/efektivita-agentu.md))
-- Projekty se stavem a živým barevným zvýrazněním běžícího agenta
-- Limity, pracovní výkaz, spuštění z Windows (WSL)
+- Czech user interface (the UI of this fork is currently Czech only)
+- Agent efficiency view: Codex vs. Claude Code, CPU/RAM load ([description, in Czech](docs/efektivita-agentu.md))
+- Projects with a status and live colour highlighting of the agent that is working
+- Usage limits, work report, launching from Windows (WSL)
 - Companion: read-only mobile gateway and Android app (separate repository)
 
 
@@ -19,8 +21,6 @@ Based on [Session Observer](https://github.com/Ax-For/session-observer) at commi
 [![Node.js](https://img.shields.io/badge/node-LTS%20or%20newer-339933.svg)](package.json)
 [![React](https://img.shields.io/badge/react-19-149eca.svg)](package.json)
 [![Local first](https://img.shields.io/badge/data-local--first-16a085.svg)](#privacy-model)
-
-[中文文档](README.zh-CN.md)
 
 ![Session Observer overview](docs/screenshots/overview.png)
 
@@ -32,35 +32,35 @@ Session Observer is built for developers who use multiple local coding agents an
 - Which models, workspaces, files, and commands dominate usage?
 - Can a large transcript history be inspected without building a memory-heavy global event index?
 
-## Bezpečnost: komu je monitor určen
+## Security: who this is for
 
-Monitor zobrazuje celé relace, tedy i prompty, výstupy a případné tajné údaje v nich. V doporučeném režimu (`manage-dev.sh`, jen `127.0.0.1`) **nemá přihlášení**: přečte ho každý program a každý účet se stejným loopbackem. Používejte ho jen na počítači, kde pracuje jeden důvěryhodný člověk. Na sdíleném počítači ho nespouštějte.
+The monitor shows whole sessions, including prompts, outputs and any secrets in them. In the recommended mode (`manage-dev.sh`, `127.0.0.1` only) **there is no sign-in**: every program and every account that shares the loopback interface can read it. Use it only on a computer used by one trusted person. Do not run it on a shared computer.
 
-`manage.sh start` (běžný režim, port 8787) se liší od bezpečného: může mazat a přejmenovávat relace podle nastavení a při obnově limitů čte přihlašovací údaje Codexu a dotazuje se služby ChatGPT.
+`manage.sh start` (normal mode, port 8787) differs from safe mode: depending on settings it can delete and rename sessions, and when refreshing limits it reads Codex credentials and queries the ChatGPT service.
 
-Potřebné programy: Node.js 22.15+, Git, `lsof`, `curl`, `sqlite3`; pro limity Claude `python3`, pro autostart `flock`.
+Required programs: Node.js 22.15+, Git, `lsof`, `curl`, `sqlite3`; `python3` for Claude limits, `flock` for autostart.
 
-## Jak ho provozujeme (Windows + WSL2)
+## How we run it (Windows + WSL2)
 
-Ověřeno na Windows s WSL2 (Ubuntu 26.04) a Node.js 26; jiné kombinace jsme s touto verzí nezkoušeli. Text níže od „Start in 30 seconds“ je z původního projektu a platí pro něj.
+Verified on Windows with WSL2 (Ubuntu 26.04) and Node.js 26; other combinations were not tried with this version. The text from "Start in 30 seconds" on comes from the original project and applies to it.
 
-Potřebujete: WSL2, Node.js (verze v `package.json`, pole `engines`), Git a vlastní relace Codex nebo Claude Code v `~/.codex/sessions` a `~/.claude/projects`.
+You need: WSL2, Node.js (version in `package.json`, field `engines`), Git and your own Codex or Claude Code sessions in `~/.codex/sessions` and `~/.claude/projects`.
 
 ```bash
 npm ci
-./manage-dev.sh start      # bezpečný režim (bez mazání a přejmenování), http://127.0.0.1:8788
-./windows/install-shortcut.sh   # volitelně: zástupce na ploše Windows, viz windows/README.md
+./manage-dev.sh start      # safe mode (no delete or rename), http://127.0.0.1:8788
+./windows/install-shortcut.sh   # optional: Windows desktop shortcut, see windows/README.md
 ```
 
-Zastavení (samostatný příkaz):
+Stopping it (a separate command):
 
 ```bash
 ./manage-dev.sh stop
 ```
 
-- **Limity Claude Code:** `python3 integrations/claude-statusline/install.py install` (upraví příkaz `statusLine`; návrat `uninstall`, podrobnosti v `integrations/claude-statusline/README.md`).
-- **Testy na Node 26:** frontend potřebuje `NODE_OPTIONS=--no-experimental-webstorage`; testy jádra spouštějte až po `npm run build`.
-- **Mobilní přístup:** samostatný repozitář AI MONITOR Mobile.
+- **Claude Code limits:** `python3 integrations/claude-statusline/install.py install` (changes the `statusLine` command; revert with `uninstall`, details in `integrations/claude-statusline/README.md`).
+- **Tests on Node 26:** the frontend needs `NODE_OPTIONS=--no-experimental-webstorage`; run the core tests only after `npm run build`.
+- **Mobile access:** the separate AI MONITOR Mobile repository.
 
 ## Start in 30 seconds
 
